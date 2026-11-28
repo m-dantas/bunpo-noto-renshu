@@ -31,6 +31,7 @@ export default {
   },
   common: {
     all: 'Tudo',
+    listen: 'Ouvir a pronúncia',
     streak: 'Sequência',
     record: 'Recorde',
     hits: 'Acertos',

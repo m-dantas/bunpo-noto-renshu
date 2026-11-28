@@ -1,10 +1,13 @@
 <script setup>
 // 活用: treino só de conjugação de verbos e adjetivos, com as formas escolhidas pela pessoa
-import { ref, reactive, computed, nextTick, watch } from 'vue'
+import { ref, reactive, computed, nextTick, watch, onUnmounted } from 'vue'
 import KanaInput from './KanaInput.vue'
+import SpeakButton from './SpeakButton.vue'
+import AudioBar from './AudioBar.vue'
 import { makeConj, VFORMS, AFORMS, VGROUPS, AGROUPS, CV, CA } from '../utils/conjDrill'
 import { flush } from '../utils/kana'
 import { furi } from '../utils/ruby'
+import { kanaOf, speak, speaking, auto, stop } from '../utils/speech'
 import { useEnter } from '../utils/useEnter'
 import { useI18n } from 'vue-i18n'
 import { tc } from '../i18n'
@@ -80,17 +83,24 @@ function check() {
   if (!v) return
   const g = q.value.ans.includes(v)
   answered.value = true
+  speak(kanaOf(q.value.ans), { auto: true }) // ao responder, já fala a pronúncia (e trava o "Próximo")
   good.value = g
   results.value.push({ q: q.value, good: g })
   if (g) { streak.value++; best.value = Math.max(best.value, streak.value) } else streak.value = 0
   nextTick(() => go.value && go.value.focus())
 }
 function next() {
+  stop() // passar para a próxima corta a pronúncia (ex.: a pessoa clicou no 🔊 e seguiu)
   if (idx.value + 1 >= queue.value.length) { stage.value = 'done'; return }
   idx.value++
   resetQ()
 }
-const primary = () => { if (answered.value) next(); else check() }
+// o "Próximo" só fica travado durante a pronúncia automática; ao terminar, recebe o foco.
+// Se a pessoa clicar no 🔊, o botão continua livre (e "Próximo" corta o áudio).
+const locked = computed(() => answered.value && speaking.value && auto.value)
+watch(locked, (v, was) => { if (was && !v && answered.value) nextTick(() => go.value && go.value.focus()) })
+onUnmounted(stop)
+const primary = () => { if (locked.value) return; if (answered.value) next(); else check() }
 useEnter(primary, () => stage.value === 'run')
 </script>
 
@@ -146,7 +156,7 @@ useEnter(primary, () => stage.value === 'run')
 
   <!-- treino -->
   <section v-else-if="stage === 'run' && q">
-    <button class="back" @click="stage = 'setup'">{{ t('mix.stop') }}</button>
+    <button class="back" @click="stop(); stage = 'setup'">{{ t('mix.stop') }}</button>
     <div class="stats">
       <div>{{ t('common.question') }}<b>{{ idx + 1 }}/{{ queue.length }}</b></div>
       <div>{{ t('common.hits') }}<b>{{ okCount }}</b></div>
@@ -162,14 +172,15 @@ useEnter(primary, () => stage.value === 'run')
 
       <div class="row">
         <KanaInput ref="inp" v-model="answer" :disabled="answered" />
-        <button ref="go" @click="primary">{{ answered ? t('common.next') : t('common.check') }}</button>
+        <button ref="go" class="wait" :disabled="locked" @click="primary">{{ answered ? t('common.next') : t('common.check') }}</button>
       </div>
 
+      <AudioBar />
       <div class="fb" aria-live="polite">
         <template v-if="answered">
           <div class="big" :class="good ? 'ok' : 'bad'">{{ good ? t('common.correct') : t('common.almost') }}</div>
           <div v-if="!good" class="rule">{{ t('common.youWrote', { a: answer }) }}</div>
-          <div lang="ja">{{ t('common.answer', { a: q.ans[0] }) }}<template v-if="q.ans[1] && !(q.alt || []).includes(q.ans[1])"> ({{ q.ans[1] }})</template><template v-if="q.alt && q.alt.length">{{ t('common.also', { list: q.alt.join(', ') }) }}</template></div>
+          <div lang="ja">{{ t('common.answer', { a: q.ans[0] }) }}<template v-if="q.ans[1] && !(q.alt || []).includes(q.ans[1])"> ({{ q.ans[1] }})</template><template v-if="q.alt && q.alt.length">{{ t('common.also', { list: q.alt.join(', ') }) }}</template><SpeakButton :text="kanaOf(q.ans)" /></div>
           <div class="rule">{{ q.rule }}</div>
         </template>
       </div>

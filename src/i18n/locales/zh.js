@@ -30,6 +30,7 @@ export default {
   },
   common: {
     all: '全部',
+    listen: '听发音',
     streak: '连对',
     record: '最高纪录',
     hits: '答对',

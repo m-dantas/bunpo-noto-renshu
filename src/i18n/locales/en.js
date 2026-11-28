@@ -30,6 +30,7 @@ export default {
   },
   common: {
     all: 'All',
+    listen: 'Listen to pronunciation',
     streak: 'Streak',
     record: 'Best',
     hits: 'Correct',

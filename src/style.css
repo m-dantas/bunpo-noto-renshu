@@ -109,10 +109,12 @@ input[type=text]:focus-visible, button:focus-visible, select:focus-visible, summ
 .choice b { font-size: 1.2rem; display: block; }
 .choice span { font-weight: 400; color: var(--muted); font-size: 1rem; }
 .seg { display: flex; margin-bottom: 14px; }
-.seg button { flex: 1; background: var(--sheet); color: var(--ink); border-color: var(--line); border-radius: 0; font-weight: 400; }
+.seg button { flex: 1; min-width: 0; background: var(--sheet); color: var(--ink); border-color: var(--line); border-radius: 0; font-weight: 400; }
+.seg button + button { margin-left: -1.5px; } /* bordas vizinhas se sobrepõem em vez de dobrar */
 .seg button:first-child { border-radius: 10px 0 0 10px; }
-.seg button:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
-.seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.seg button:last-child { border-radius: 0 10px 10px 0; }
+.seg button.on { position: relative; z-index: 1; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.seg button:focus-visible { position: relative; z-index: 2; outline-offset: -4px; outline-color: var(--ink); } /* anel por dentro: não é cortado */
 
 /* ===================== frases (blocos) ===================== */
 .bank, .built { display: flex; flex-wrap: wrap; gap: 10px; min-height: 64px; padding: 12px; border: 1.5px dashed var(--line); border-radius: 10px; margin-bottom: 14px; }
@@ -135,7 +137,7 @@ table.g { border-collapse: collapse; font-size: 1rem; margin: 8px 0; }
 .g td, .g th { border: 1px solid var(--line); padding: 5px 12px; text-align: left; }
 
 /* ===================== menu lateral ===================== */
-aside { width: 260px; flex: none; border-right: 1.5px solid var(--line); background: var(--sheet); padding: 22px 12px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow: auto; }
+aside { width: 260px; flex: none; scrollbar-gutter: stable; scrollbar-width: thin; border-right: 1.5px solid var(--line); background: var(--sheet); padding: 22px 12px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow: auto; }
 aside h2 { font-size: 1.1rem; margin: 0 8px 10px; }
 #lessons { list-style: none; margin: 0; padding: 0; }
 #lessons button { width: 100%; text-align: left; background: none; color: var(--ink); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 10px; font-weight: 400; display: block; line-height: 1.4; }
@@ -195,6 +197,7 @@ aside h2 { font-size: 1.1rem; margin: 0 8px 10px; }
 .modes button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .word.t { font-size: 2.2rem; }
 aside .seg { margin: 0 8px 16px; }
+aside .seg button { padding: 9px 0; white-space: nowrap; letter-spacing: .05em; } /* 4 abas sempre numa linha, sem quebrar 文/法 */
 /* idioma: dropdown no topo do menu lateral */
 .langpick { display: flex; align-items: center; gap: 8px; margin: 0 8px 14px; font-size: .85rem; color: var(--muted); }
 .langpick select { flex: 1; min-width: 0; padding: 5px 8px; background: var(--sheet); cursor: pointer; }
@@ -238,3 +241,10 @@ fieldset.first { border-top: 0; margin-top: 0; padding-top: 0; }
 .rules .warn { background: var(--chip); border-radius: 8px; padding: 8px 12px; }
 .rules .notes { padding-left: 1.2em; margin: 8px 0; }
 .rules .notes li { margin: 4px 0; }
+
+/* ===================== pronúncia (🔊) ===================== */
+button.speak { background: var(--sheet); color: var(--ink); border-color: var(--line); font-weight: 400; padding: 4px 10px; font-size: 1.1rem; line-height: 1.2; vertical-align: middle; margin-left: 6px; }
+.audiobar { height: 4px; margin: 10px 0 0; border-radius: 2px; background: var(--line); overflow: hidden; opacity: 0; transition: opacity .25s; }
+.audiobar.on { opacity: 1; }
+.audiobar span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+button.wait:disabled { cursor: progress; opacity: .55; } /* "Próximo" esperando o áudio terminar */

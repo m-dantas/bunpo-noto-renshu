@@ -1,6 +1,9 @@
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import KanaInput from './KanaInput.vue'
+import SpeakButton from './SpeakButton.vue'
+import AudioBar from './AudioBar.vue'
+import { speak, speaking, auto, stop } from '../utils/speech'
 import { KCHAPTERS, ALL_KANJI } from '../data/kanji'
 import { flush } from '../utils/kana'
 import { rb } from '../utils/ruby'
@@ -47,7 +50,11 @@ function make() {
   return { type: 'choice', label: t('kanji.qKanji'), big: tc(e.m), small: true, pt: '', opts: choices(e, 'k'), a: e.k, e }
 }
 
+// o que o 🔊 lê: a palavra (em kana) ou as leituras kun/on do kanji
+const say = x => (x.raw ? x.ans[0] : [...x.e.kun, ...x.e.on].map(hira).join('、'))
+
 function next() {
+  stop() // passar para a próxima corta a pronúncia (ex.: a pessoa clicou no 🔊 e seguiu)
   q.value = make()
   answer.value = ''
   picked.value = ''
@@ -57,6 +64,7 @@ function next() {
 
 function tally(g) {
   answered.value = true
+  speak(say(q.value), { auto: true }) // ao responder, já fala a pronúncia (e trava o "Próximo")
   total.value++
   good.value = g
   if (g) {
@@ -79,7 +87,12 @@ function choose(o) {
   picked.value = o
   tally(o === q.value.a)
 }
-const primary = () => { if (answered.value) next(); else if (q.value.type === 'type') check() }
+// o "Próximo" só fica travado durante a pronúncia automática; ao terminar, recebe o foco.
+// Se a pessoa clicar no 🔊, o botão continua livre (e "Próximo" corta o áudio).
+const locked = computed(() => answered.value && speaking.value && auto.value)
+watch(locked, (v, was) => { if (was && !v && answered.value) nextTick(() => go.value && go.value.focus()) })
+onUnmounted(stop)
+const primary = () => { if (locked.value) return; if (answered.value) next(); else if (q.value.type === 'type') check() }
 useEnter(primary)
 const setMode = m => { mode.value = m; next() }
 next()
@@ -104,19 +117,20 @@ next()
 
       <div v-if="q.type === 'type'" class="row">
         <KanaInput ref="inp" v-model="answer" :disabled="answered" />
-        <button ref="go" @click="primary">{{ answered ? t('common.next') : t('common.check') }}</button>
+        <button ref="go" class="wait" :disabled="locked" @click="primary">{{ answered ? t('common.next') : t('common.check') }}</button>
       </div>
       <template v-else>
         <div class="choices">
           <button v-for="o in q.opts" :key="o" class="tl" :class="{ right: answered && o === q.a, wrong: answered && o === picked && o !== q.a }"
             :disabled="answered" @click="choose(o)">{{ tc(o) }}</button>
         </div>
-        <div class="row"><button v-if="answered" ref="go" @click="primary">{{ t('common.next') }}</button></div>
+        <div class="row"><button v-if="answered" ref="go" class="wait" :disabled="locked" @click="primary">{{ t('common.next') }}</button></div>
       </template>
 
+      <AudioBar />
       <div class="fb" aria-live="polite">
         <template v-if="answered">
-          <div class="big" :class="good ? 'ok' : 'bad'">{{ good ? t('common.correct') : q.type === 'type' ? t('common.almostAnswer', { a: q.ans[0] }) : t('common.almost') }}</div>
+          <div class="big" :class="good ? 'ok' : 'bad'">{{ good ? t('common.correct') : q.type === 'type' ? t('common.almostAnswer', { a: q.ans[0] }) : t('common.almost') }}<SpeakButton :text="say(q)" /></div>
           <div v-if="!good && q.type === 'type'" class="rule">{{ t('common.youWrote', { a: answer }) }}</div>
           <div class="rule">{{ q.e.k }} · {{ tc(q.e.m) }}<template v-if="q.e.kun.length"> · kun: {{ q.e.kun.join('・') }}</template><template v-if="q.e.on.length"> · on: {{ q.e.on.join('・') }}</template></div>
         </template>

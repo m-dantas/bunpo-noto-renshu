@@ -37,6 +37,7 @@ export default {
   },
   "common": {
     "all": "全部",
+    "listen": "聽發音",
     "streak": "連對",
     "record": "最高紀錄",
     "hits": "答對",
