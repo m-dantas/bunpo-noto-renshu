@@ -313,5 +313,53 @@ export default {
     "home1": "To practice <b>conjugation only</b>, without sentences: choose verbs, い-adjectives and な-adjectives, the verb groups and the forms (ます, ません, ました, て, ない, た, たら, くない, かった, じゃない, でした…).",
     "home2": "Each question shows the word and the requested form; after you answer, the rule appears. At the end you see your score <b>per form</b> and can redo only your mistakes.",
     "homeBtn": "Open conjugation"
+  },
+  "rules": {
+    "tab": {
+      "practice": "Practice",
+      "rules": "Rules table"
+    },
+    "lead": "A summary of the conjugation rules for verbs, い-adjectives and な-adjectives, always starting from the ます form (for adjectives, from the です form).",
+    "groupsTitle": "Verbs: finding the group from the ます form",
+    "groupsLead": "Look at the <b>sound right before ます</b> and answer the questions in order:",
+    "question": "Question",
+    "group": "Group",
+    "examples": "Examples",
+    "q3": "1. Is it <b>します</b> or <b>来ます</b>?",
+    "q2": "2. Does the sound before ます end in <b>え</b> (e)?",
+    "q1": "3. Does the sound before ます end in <b>い</b> (i)?",
+    "g3": "irregular",
+    "g2": "る group (一段)",
+    "g1": "う group (五段), almost always",
+    "ruExc": "<b>Exceptions:</b> these end in い but belong to <b>group II</b>, so you have to memorize them:",
+    "uTitle": "Group I (う): the rule depends on the last syllable",
+    "endsIn": "ます形 ends in",
+    "uDict": "<b>辞書形:</b> change the い sound to the う sound of the same row (ち→つ, み→む, き→く…).",
+    "uNai": "<b>ナイ形:</b> change the い sound to the あ sound and add ない. Exception: い becomes <b>わ</b>, not あ (かう → かわない).",
+    "uTe": "<b>テ形:</b> い・ち・り → って · み・び・に → んで · き → いて · ぎ → いで · し → して.",
+    "uTa": "<b>タ形:</b> same as the テ形, changing て → た and で → だ.",
+    "iku": "<b>行《い》きます</b> is an exception: 行って / 行った (not 行いて).",
+    "ruTitle": "Group II (る): just drop ます",
+    "ruLead": "Drop ます and add <b>る</b> / <b>て</b> / <b>ない</b> / <b>た</b>. The stem does not change.",
+    "irrTitle": "Group III (irregular): memorize",
+    "irrNote": "Verbs with <b>する</b> (洗濯する, 勉強する, 料理する…) follow the same pattern as します. In 来ます the kanji reading changes: <b>く</b>る, <b>き</b>て, <b>こ</b>ない, <b>き</b>た.",
+    "iTitle": "い-adjectives (e.g. 高い)",
+    "iLead": "The conjugation replaces the final <b>い</b>: drop い and add くない, かった, くなかった, くて, く.",
+    "naTitle": "な-adjectives (e.g. きれい)",
+    "naLead": "The word itself never changes: what conjugates is what comes after it (です, じゃない, でした, で, に, な).",
+    "form": "Form",
+    "polite": "Polite",
+    "plain": "Plain (casual)",
+    "f": {
+      "pres": "Present affirmative",
+      "neg": "Present negative",
+      "past": "Past affirmative",
+      "pastneg": "Past negative",
+      "te": "て form (linking)",
+      "adv": "Adverb",
+      "noun": "Before a noun"
+    },
+    "ii": "<b>いい</b> is an exception: it conjugates from <b>よ</b>: よくない, よかった, よくなかった, よくて.",
+    "naTrap": "<b>Traps:</b> きれい, きらい, ゆうめい and とくい end in い but are <b>な-adjectives</b>: きれいじゃない, never きれくない."
   }
 }

@@ -315,5 +315,53 @@ export default {
     "home1": "Para treinar <b>só a conjugação</b>, sem frases: você escolhe se quer verbos, い-adjetivos e な-adjetivos, os grupos de verbo e as formas (ます, ません, ました, て, ない, た, たら, くない, かった, じゃない, でした…).",
     "home2": "Cada questão mostra a palavra e a forma pedida; depois de responder, aparece a regra. No fim, você vê os acertos <b>por forma</b> e pode refazer só os erros.",
     "homeBtn": "Abrir a conjugação"
+  },
+  "rules": {
+    "tab": {
+      "practice": "Praticar",
+      "rules": "Tabela de regras"
+    },
+    "lead": "Resumo das regras de conjugação de verbos, い-adjetivos e な-adjetivos, sempre partindo da forma ます (dos adjetivos, da forma com です).",
+    "groupsTitle": "Verbos: como achar o grupo pela forma ます",
+    "groupsLead": "Olhe para o <b>som logo antes de ます</b> e responda às perguntas em ordem:",
+    "question": "Pergunta",
+    "group": "Grupo",
+    "examples": "Exemplos",
+    "q3": "1. É <b>します</b> ou <b>来ます</b>?",
+    "q2": "2. O som antes de ます termina em <b>え</b> (e)?",
+    "q1": "3. O som antes de ます termina em <b>い</b> (i)?",
+    "g3": "irregular",
+    "g2": "grupo る (一段)",
+    "g1": "grupo う (五段), quase sempre",
+    "ruExc": "<b>Exceções:</b> estes terminam em い, mas são do <b>grupo II</b>, então é preciso decorar:",
+    "uTitle": "Grupo I (う): a regra depende da última sílaba",
+    "endsIn": "ます形 termina em",
+    "uDict": "<b>辞書形:</b> troque o som い pelo som う da mesma linha (ち→つ, み→む, き→く…).",
+    "uNai": "<b>ナイ形:</b> troque o som い pelo som あ e acrescente ない. Exceção: い vira <b>わ</b>, não あ (かう → かわない).",
+    "uTe": "<b>テ形:</b> い・ち・り → って · み・び・に → んで · き → いて · ぎ → いで · し → して.",
+    "uTa": "<b>タ形:</b> igual à テ形, trocando て → た e で → だ.",
+    "iku": "<b>行《い》きます</b> é exceção: 行って / 行った (e não 行いて).",
+    "ruTitle": "Grupo II (る): basta tirar ます",
+    "ruLead": "Tire ます e acrescente <b>る</b> / <b>て</b> / <b>ない</b> / <b>た</b>. O radical não muda.",
+    "irrTitle": "Grupo III (irregulares): decorar",
+    "irrNote": "Os verbos com <b>する</b> (洗濯する, 勉強する, 料理する…) seguem o mesmo padrão de します. Em 来ます, a leitura do kanji muda: <b>く</b>る, <b>き</b>て, <b>こ</b>ない, <b>き</b>た.",
+    "iTitle": "い-adjetivos (ex.: 高い)",
+    "iLead": "A conjugação acontece no lugar do <b>い</b> final: tire い e coloque くない, かった, くなかった, くて, く.",
+    "naTitle": "な-adjetivos (ex.: きれい)",
+    "naLead": "A palavra não muda: quem conjuga é o que vem depois (です, じゃない, でした, で, に, な).",
+    "form": "Forma",
+    "polite": "Polida",
+    "plain": "Simples (casual)",
+    "f": {
+      "pres": "Presente afirmativo",
+      "neg": "Presente negativo",
+      "past": "Passado afirmativo",
+      "pastneg": "Passado negativo",
+      "te": "Forma て (ligar frases)",
+      "adv": "Advérbio",
+      "noun": "Antes de substantivo"
+    },
+    "ii": "<b>いい</b> é exceção: conjuga a partir de <b>よ</b>: よくない, よかった, よくなかった, よくて.",
+    "naTrap": "<b>Pegadinhas:</b> きれい, きらい, ゆうめい e とくい terminam em い, mas são <b>な-adjetivos</b>: きれいじゃない, e nunca きれくない."
   }
 }

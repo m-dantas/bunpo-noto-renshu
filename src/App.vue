@@ -10,6 +10,7 @@ import ChapterPage from './components/ChapterPage.vue'
 import KanjiDrill from './components/KanjiDrill.vue'
 import PracticeMix from './components/PracticeMix.vue'
 import ConjPractice from './components/ConjPractice.vue'
+import ConjRules from './components/ConjRules.vue'
 import HomePage from './components/HomePage.vue'
 import { LESSONS, READY } from './data/lessons'
 import { GRAMMAR } from './data/grammar'
@@ -24,6 +25,7 @@ const view = ref('home') // home | menu | drill | build | num | cue | kdrill
 const cur = ref(null) // lição (bunpo) ou capítulo (kanji)
 const tab = ref(0) // parte/seção (0..n) ou 'all'
 const kmode = ref('reading')
+const conjTab = ref('practice') // 活用: practice | rules
 const open = ref(false) // gaveta do menu (celular)
 const mem = {} // onde você estava em cada livro (ao trocar de livro, volta para lá)
 
@@ -106,7 +108,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <!-- os treinos geram as questões já no idioma escolhido: ao trocar de idioma, recomeçam (:key) -->
       <HomePage v-if="book === 'home'" @open="openBook" />
       <PracticeMix v-else-if="book === 'mix'" :key="'mix-' + locale" />
-      <ConjPractice v-else-if="book === 'conj'" :key="'conj-' + locale" />
+      <template v-else-if="book === 'conj'">
+        <div class="modes" role="tablist" :aria-label="t('conj.name')">
+          <button v-for="m in ['practice', 'rules']" :key="m" type="button" role="tab" :aria-selected="conjTab === m" :class="{ on: conjTab === m }" @click="conjTab = m">{{ t('rules.tab.' + m) }}</button>
+        </div>
+        <!-- v-show: trocar para as regras no meio do treino não perde a sessão -->
+        <ConjPractice v-show="conjTab === 'practice'" :key="'conj-' + locale" />
+        <ConjRules v-if="conjTab === 'rules'" />
+      </template>
       <p v-else-if="view === 'home'">{{ t(book === 'bunpo' ? 'app.chooseLesson' : 'app.chooseChapter') }}</p>
       <LessonPage v-else-if="view === 'menu' && book === 'bunpo'" v-model:tab="tab" :lesson="cur" @go="go" />
       <ChapterPage v-else-if="view === 'menu'" v-model:tab="tab" :chapter="cur" @go="go" />
