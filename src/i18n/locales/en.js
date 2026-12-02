@@ -318,7 +318,7 @@ export default {
   // 活用 · conjugação por tabela (um grupo e uma forma por sessão)
   "form": {
     "title": "Conjugation by table",
-    "lead": "Pick one group and one form: the questions come only from that form's table, like in class.",
+    "lead": "Pick the word type, the group and one form: the questions come only from that form's table, like in class.",
     "group": "Group",
     "cells": "table",
     "n": "{n} verbs",
@@ -330,7 +330,12 @@ export default {
     "typeOnly": "In groups II and III the rule is the same for every verb, so you practice by typing the whole form.",
     "empty": "Pick at least one cell of the table.",
     "cell": "Table cell",
-    "hint": "Polite forms start from 辞書形; the others start from the ます form. In quick mode, the keys 1, 2, 3… pick the answer and Enter goes to the next one. In typing mode, type in romaji (nonde → のんで). Your choices are saved on this device."
+    "hint": "For verbs, polite forms start from 辞書形 and the others from the ます form; adjectives start from the basic form. In quick mode, the keys 1, 2, 3… pick the answer and Enter goes to the next one. In typing mode, type in romaji (nonde → のんで). Your choices are saved on this device.",
+    "word": "Word",
+    "nAdj": "{n} adjectives",
+    "alsoOk": "also accepted: {list}",
+    "naTrap": "<b>きれい, 有名 (ゆうめい), 嫌い (きらい) and 得意 (とくい)</b> end in い, but they are な-adjectives: the い is part of the word and doesn't change (きれいじゃない, never きれくない).",
+    "adjTypeOnly": "Adjective tables have only one or two rules, so you practice by typing the whole form."
   },
   "rules": {
     "tab": {

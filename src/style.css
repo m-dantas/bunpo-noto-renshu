@@ -280,3 +280,9 @@ button.wait:disabled { cursor: progress; opacity: .55; } /* "Próximo" esperando
 /* campo de resposta + botão ao lado: mesma altura (o campo usa letra maior que o botão) */
 .kana input { height: 3.5rem; box-sizing: border-box; }
 .kana + button { height: 3.5rem; box-sizing: border-box; flex: none; min-width: 7.5rem; }
+.ftable.pick .fcell .alt { flex-basis: 100%; }
+/* modo rápido por som: 〜□ませんでした + botões com uma sílaba (い ち り / み び に / き ぎ し) */
+.pattern { text-align: center; font-size: 1.5rem; margin: 4px 0 2px; }
+.ftable.snd button.fcell { align-items: center; }
+.ftable.snd button.fcell b { font-size: 1.7rem; }
+.ftable.many.snd { grid-template-columns: repeat(3, minmax(0, 1fr)); }

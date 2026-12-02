@@ -27,3 +27,19 @@ export const FORM_VERBS = [
   // grupo III
   ['掃除する', 'そうじする', 'irr', 'limpar'], ['洗濯する', 'せんたくする', 'irr', 'lavar roupa'],
 ]
+
+// Adjetivos extras para o treino por tabela. [kanji, leitura, tipo ('i' | 'na'), significado]
+// Os な-adjetivos que terminam em い (きれい, 有名, 嫌い, 得意) são a pegadinha: não viram くない.
+export const FORM_ADJ = [
+  ['忙しい', 'いそがしい', 'i', 'ocupado'], ['楽しい', 'たのしい', 'i', 'divertido'], ['難しい', 'むずかしい', 'i', 'difícil'],
+  ['広い', 'ひろい', 'i', 'amplo, espaçoso'], ['狭い', 'せまい', 'i', 'estreito, apertado'], ['明るい', 'あかるい', 'i', 'claro, alegre'],
+  ['暗い', 'くらい', 'i', 'escuro'], ['重い', 'おもい', 'i', 'pesado'], ['軽い', 'かるい', 'i', 'leve'],
+  ['痛い', 'いたい', 'i', 'dolorido'], ['甘い', 'あまい', 'i', 'doce'], ['辛い', 'からい', 'i', 'picante'],
+  ['古い', 'ふるい', 'i', 'velho (coisa)'], ['低い', 'ひくい', 'i', 'baixo'], ['涼しい', 'すずしい', 'i', 'fresco (clima)'],
+  ['悪い', 'わるい', 'i', 'ruim'], ['かわいい', 'かわいい', 'i', 'fofo'], ['かっこいい', 'かっこいい', 'i', 'legal, estiloso'],
+  ['簡単', 'かんたん', 'na', 'fácil, simples'], ['大切', 'たいせつ', 'na', 'importante, precioso'], ['暇', 'ひま', 'na', 'livre, desocupado'],
+  ['大変', 'たいへん', 'na', 'difícil, trabalhoso'], ['丈夫', 'じょうぶ', 'na', 'resistente'], ['下手', 'へた', 'na', 'ruim em (algo)'],
+  ['不便', 'ふべん', 'na', 'inconveniente'], ['安全', 'あんぜん', 'na', 'seguro'], ['危険', 'きけん', 'na', 'perigoso'],
+  ['素敵', 'すてき', 'na', 'encantador'], ['大丈夫', 'だいじょうぶ', 'na', 'tudo bem'], ['真面目', 'まじめ', 'na', 'sério, aplicado'],
+  ['特別', 'とくべつ', 'na', 'especial'], ['嫌い', 'きらい', 'na', 'não gostar de'], ['得意', 'とくい', 'na', 'ser bom em'],
+]

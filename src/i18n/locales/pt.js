@@ -320,7 +320,7 @@ export default {
   // 活用 · conjugação por tabela (um grupo e uma forma por sessão)
   "form": {
     "title": "Conjugação por tabela",
-    "lead": "Escolha um grupo e uma forma: as questões saem só da tabela dessa forma, como na aula.",
+    "lead": "Escolha o tipo de palavra, o grupo e uma forma: as questões saem só da tabela dessa forma, como na aula.",
     "group": "Grupo",
     "cells": "tabela",
     "n": "{n} verbos",
@@ -332,7 +332,12 @@ export default {
     "typeOnly": "Nos grupos II e III a regra é a mesma para todos os verbos, então o treino é escrevendo a forma inteira.",
     "empty": "Escolha pelo menos uma célula da tabela.",
     "cell": "Célula da tabela",
-    "hint": "As formas polidas partem do 辞書形; as outras, da forma ます. No modo rápido, as teclas 1, 2, 3… escolhem a resposta e Enter passa para a próxima. No modo escrever, digite em romaji (nonde → のんで). Suas escolhas ficam guardadas neste aparelho."
+    "hint": "Nos verbos, as formas polidas partem do 辞書形 e as outras, da forma ます; nos adjetivos, da forma básica. No modo rápido, as teclas 1, 2, 3… escolhem a resposta e Enter passa para a próxima. No modo escrever, digite em romaji (nonde → のんで). Suas escolhas ficam guardadas neste aparelho.",
+    "word": "Palavra",
+    "nAdj": "{n} adjetivos",
+    "alsoOk": "também vale: {list}",
+    "naTrap": "<b>きれい, 有名 (ゆうめい), 嫌い (きらい) e 得意 (とくい)</b> terminam em い, mas são な-adjetivos: o い faz parte da palavra e não muda (きれいじゃない, nunca きれくない).",
+    "adjTypeOnly": "Nos adjetivos a tabela tem uma ou duas regras, então o treino é escrevendo a forma inteira."
   },
   "rules": {
     "tab": {
