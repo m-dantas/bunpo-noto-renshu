@@ -317,8 +317,26 @@ export default {
     "home2": "Cada questão mostra a palavra e a forma pedida; depois de responder, aparece a regra. No fim, você vê os acertos <b>por forma</b> e pode refazer só os erros.",
     "homeBtn": "Abrir a conjugação"
   },
+  // 活用 · conjugação por tabela (um grupo e uma forma por sessão)
+  "form": {
+    "title": "Conjugação por tabela",
+    "lead": "Escolha um grupo e uma forma: as questões saem só da tabela dessa forma, como na aula.",
+    "group": "Grupo",
+    "cells": "tabela",
+    "n": "{n} verbos",
+    "mode": "Resposta",
+    "m": {
+      "quick": "Rápida: escolher a terminação",
+      "type": "Escrever a forma inteira"
+    },
+    "typeOnly": "Nos grupos II e III a regra é a mesma para todos os verbos, então o treino é escrevendo a forma inteira.",
+    "empty": "Escolha pelo menos uma célula da tabela.",
+    "cell": "Célula da tabela",
+    "hint": "As formas polidas partem do 辞書形; as outras, da forma ます. No modo rápido, as teclas 1, 2, 3… escolhem a resposta e Enter passa para a próxima. No modo escrever, digite em romaji (nonde → のんで). Suas escolhas ficam guardadas neste aparelho."
+  },
   "rules": {
     "tab": {
+      "form": "Por tabela",
       "practice": "Praticar",
       "rules": "Tabela de regras"
     },

@@ -315,8 +315,26 @@ export default {
     "home2": "Each question shows the word and the requested form; after you answer, the rule appears. At the end you see your score <b>per form</b> and can redo only your mistakes.",
     "homeBtn": "Open conjugation"
   },
+  // 活用 · conjugação por tabela (um grupo e uma forma por sessão)
+  "form": {
+    "title": "Conjugation by table",
+    "lead": "Pick one group and one form: the questions come only from that form's table, like in class.",
+    "group": "Group",
+    "cells": "table",
+    "n": "{n} verbs",
+    "mode": "Answer",
+    "m": {
+      "quick": "Quick: pick the ending",
+      "type": "Type the whole form"
+    },
+    "typeOnly": "In groups II and III the rule is the same for every verb, so you practice by typing the whole form.",
+    "empty": "Pick at least one cell of the table.",
+    "cell": "Table cell",
+    "hint": "Polite forms start from 辞書形; the others start from the ます form. In quick mode, the keys 1, 2, 3… pick the answer and Enter goes to the next one. In typing mode, type in romaji (nonde → のんで). Your choices are saved on this device."
+  },
   "rules": {
     "tab": {
+      "form": "By table",
       "practice": "Practice",
       "rules": "Rules table"
     },

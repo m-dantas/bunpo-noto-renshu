@@ -248,3 +248,35 @@ button.speak { background: var(--sheet); color: var(--ink); border-color: var(--
 .audiobar.on { opacity: 1; }
 .audiobar span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 button.wait:disabled { cursor: progress; opacity: .55; } /* "Próximo" esperando o áudio terminar */
+
+/* ===================== 活用 · て・た・ない por terminação (tabela da aula) ===================== */
+.ftable { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.ftable .fcell { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 10px 14px; text-align: left;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); border-radius: 10px; font-weight: 400; line-height: 1.4; }
+.ftable .fcell b { font-size: 1.25rem; color: var(--accent); }
+.ftable .fcell .from { font-size: 1rem; }
+.ftable .fcell .k { position: absolute; top: 4px; right: 8px; font-size: .75rem; color: var(--muted); }
+.ftable button.fcell { min-height: 58px; justify-content: center; }
+.ftable button.fcell b { font-size: 1.5rem; }
+.ftable button.fcell:hover:not(:disabled) { filter: none; border-color: var(--accent); }
+.ftable.done .fcell { opacity: .55; }
+.ftable.done button.fcell b { font-size: 1.25rem; }
+.ftable .fcell:disabled { cursor: default; }
+.ftable .fcell.right, .ftable .fcell.wrong { opacity: 1; border-width: 2.5px; }
+.ftable .fcell.right { border-color: var(--ok); }
+.ftable .fcell.right b { color: var(--ok); }
+.ftable .fcell.wrong { border-color: var(--bad); }
+.ftable .fcell.wrong b { color: var(--bad); }
+.ftable.pick .fcell { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; }
+.ftable.pick .fcell b { font-size: 1.05rem; margin-left: 6px; }
+.ftable.pick .fcell.off { opacity: .5; cursor: not-allowed; }
+.fb .ans { font-size: 1.4rem; margin-top: 4px; }
+.fb .ans rt { font-size: .7rem; color: var(--muted); }
+@media (max-width: 420px) { .ftable.pick { grid-template-columns: 1fr; } }
+.ftable.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ftable.many button.fcell b { font-size: 1.15rem; }
+@media (max-width: 520px) { .ftable.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* campo de resposta + botão ao lado: mesma altura (o campo usa letra maior que o botão) */
+.kana input { height: 3.5rem; box-sizing: border-box; }
+.kana + button { height: 3.5rem; box-sizing: border-box; flex: none; min-width: 7.5rem; }

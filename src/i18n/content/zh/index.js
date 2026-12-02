@@ -7,5 +7,6 @@ import sentences from './sentences'
 import cues from './cues'
 import blanks from './blanks'
 import grammar from './grammar'
+import formVerbs from './formVerbs'
 
-export default { ...lessons, ...drill, ...kanji, ...sentences, ...cues, ...blanks, ...grammar }
+export default { ...lessons, ...drill, ...kanji, ...sentences, ...cues, ...blanks, ...grammar, ...formVerbs }
