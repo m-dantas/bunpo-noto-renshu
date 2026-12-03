@@ -28,6 +28,8 @@ export default {
     mixLead: 'Escolha as lições e os tipos de exercício na tela ao lado.',
     homeLead: 'Escolha um dos quatro menus acima, ou leia a apresentação ao lado.',
     soon: 'em breve',
+    review: 'Revisão · lições 4–13',
+    reviewSub: 'Plano do fim de semana, timer e quiz',
   },
   common: {
     all: 'Tudo',

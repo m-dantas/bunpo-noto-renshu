@@ -286,3 +286,6 @@ button.wait:disabled { cursor: progress; opacity: .55; } /* "Próximo" esperando
 .ftable.snd button.fcell { align-items: center; }
 .ftable.snd button.fcell b { font-size: 1.7rem; }
 .ftable.many.snd { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* link para a página de revisão (fora do app) no menu lateral */
+.revlink { border: 1.5px solid var(--line); border-radius: 10px; text-decoration: none; font-size: 1rem; }
+.revlink:hover { border-color: var(--accent); }

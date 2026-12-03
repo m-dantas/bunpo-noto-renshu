@@ -27,6 +27,8 @@ export default {
     mixLead: 'Choose the lessons and exercise types on the main screen.',
     homeLead: 'Choose one of the four menus above, or read the introduction.',
     soon: 'coming soon',
+    review: 'Review · lessons 4–13',
+    reviewSub: 'Weekend plan, timer and quiz (in Portuguese)',
   },
   common: {
     all: 'All',

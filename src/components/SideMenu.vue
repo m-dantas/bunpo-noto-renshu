@@ -36,6 +36,8 @@ async function change() {
       <button type="button" :class="{ on: book === 'conj' }" @click="$emit('book', 'conj')">活用</button>
       <button type="button" :class="{ on: book === 'mix' }" @click="$emit('book', 'mix')">練習</button>
     </div>
+    <!-- página estática à parte (public/revisao), fora do app -->
+    <a class="brand revlink" href="revisao/">{{ t('menu.review') }}<small>{{ t('menu.reviewSub') }}</small></a>
     <h2>{{ t(book === 'bunpo' ? 'menu.lessons' : book === 'kanji' ? 'menu.chapters' : book === 'mix' ? 'menu.mix' : book === 'conj' ? 'conj.title' : 'menu.home') }}</h2>
     <p v-if="book === 'mix'" class="lead" style="margin: 0 8px">{{ t('menu.mixLead') }}</p>
     <p v-if="book === 'conj'" class="lead" style="margin: 0 8px">{{ t('conj.menuLead') }}</p>

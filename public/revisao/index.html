@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão lições 4–13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study, calm and focused, one weekend of work
+   IDEA a Japanese school timetable (時間割) on notebook paper; each finished block gets a red 済 hanko stamp
+   PICTURE the live block timer drawn large on an indigo band, with the 14 blocks of the weekend as a strip of squares that fill
+   COLOUR white paper, sumi ink, indigo 藍 #26467a as the band, hanko vermilion #d7262f as the accent
+   TYPE Zen Kaku Gothic New (display + Japanese) + Inter for Latin text
+   LAYOUT laptop: indigo band with title, timer and progress; below, the timetable with day tabs, then quiz and error list side by side. phone: everything in one column, timer first */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf8,#121419);--ink:light-dark(#1b1b1f,#ecebe6);--mut:light-dark(#5c5d66,#a3a5ae);--line:light-dark(#dfe3ec,#2a2f3a);--card:light-dark(#ffffff,#1a1d24);--ai:light-dark(#26467a,#1b2c4d);--ai2:light-dark(#e8eef8,#1f2a40);--red:light-dark(#d7262f,#ff5a5f);--ok:light-dark(#1f7a4a,#5cd38f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.jp,h1,h2,h3{font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--ai);color:#fff}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;font-weight:900}
+.back{display:inline-block;color:#d6e0f2;text-decoration:none;font-size:15px;padding:10px 0;margin-bottom:6px}
+.back:hover{color:#fff;text-decoration:underline}
+.top p{margin:0 0 18px;color:#d6e0f2;max-width:34em}
+.strip{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:6px;align-items:center;margin-bottom:6px}
+.strip span{font-size:13px;color:#d6e0f2;padding-right:6px}
+.sq{aspect-ratio:1;border:1.5px solid #8fa6cc;border-radius:4px;display:grid;place-items:center;font-size:13px;color:#8fa6cc;max-width:42px;transition:background .3s}
+.sq.d{background:#fff;color:var(--red);border-color:#fff;font-weight:900}
+.sq.c{border-color:#fff;color:#fff;box-shadow:0 0 0 2px #fff}
+.sum{font-size:15px;color:#d6e0f2;margin-top:10px}
+.sum b{color:#fff}
+.timer{background:#fff;color:#1b1b1f;border-radius:14px;padding:clamp(18px,3vw,28px);box-shadow:0 2px 0 #13284d}
+.tlab{font-size:14px;color:#5c5d66;margin:0}
+.tname{font-size:20px;font-weight:700;margin:2px 0 4px;line-height:1.25}
+.clock{font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:clamp(56px,10vw,96px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:8px 0 12px;color:#26467a}
+.clock.brk{color:#1f7a4a}
+.clock.end{color:#d7262f}
+.bar{height:8px;background:#e8eef8;border-radius:4px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:#26467a;width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6f9cff;outline-offset:2px}
+.timer button{background:#fff;color:#1b1b1f;border-color:#cfd6e4}
+button.pri,.timer button.pri{background:#26467a;color:#fff;border-color:#26467a;font-weight:600}
+button.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.msg{font-size:14px;color:#1f7a4a;margin:10px 0 0;min-height:1.4em}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 18px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:600}
+.blocks{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
+.bk{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);position:relative}
+.bk.cur{background:var(--ai2);margin:0 -12px;padding-inline:12px;border-radius:8px}
+.min{font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:28px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.min small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:4px}
+.bk h3{font-size:19px;margin:0 0 4px;line-height:1.3}
+.bk p{margin:0 0 6px;color:var(--mut);font-size:15px}
+.pats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.pats li{font-size:14px;background:var(--ai2);border-radius:6px;padding:2px 8px}
+.acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:8.5em}
+.stamp{position:absolute;right:9.8em;top:14px;width:54px;height:54px;border:3px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;font:900 26px "Zen Kaku Gothic New",sans-serif;transform:rotate(-12deg);opacity:.85;pointer-events:none}
+.bk.done h3,.bk.done .min{opacity:.55}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,26px)}
+.q{font-size:clamp(22px,3.4vw,28px);line-height:1.45;margin:8px 0 6px}
+.q .bl{display:inline-block;min-width:3.5em;border-bottom:2.5px solid var(--red);text-align:center;color:var(--red);font-weight:700}
+.hint{color:var(--mut);font-size:15px;margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px}
+.opts button{font-size:19px;min-height:52px}
+.opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.no{border-color:var(--red);color:var(--red)}
+.exp{margin:14px 0 0;padding:12px 14px;border-radius:9px;background:var(--ai2);font-size:15px}
+.qtop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:1px 10px;white-space:nowrap}
+.add{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.errs{list-style:none;margin:0;padding:0}
+.errs li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.errs .l{font-weight:700;color:var(--red);white-space:nowrap;font-size:14px}
+.errs button{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mut);font-size:15px}
+.foot{color:var(--mut);font-size:14px}
+@media(max-width:860px){.top .wrap,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bk{grid-template-columns:4.2em minmax(0,1fr)}.acts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.acts button{flex:1}.stamp{right:4px;top:8px;width:46px;height:46px;font-size:22px}.min{font-size:24px}.add{grid-template-columns:5em minmax(0,1fr)}.add button{grid-column:1/-1}.strip span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.sq{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <div>
+   <a class="back" href="../">← 文法ノート</a>
+   <h1>Revisão das lições 4–13</h1>
+   <p>Dois dias, 14 blocos. Comece o bloco, estude até o timer tocar, marque como feito e anote o que errou.</p>
+   <div class="strip" id="stripSat"></div>
+   <div class="strip" id="stripSun"></div>
+   <div class="sum" id="sum"></div>
+  </div>
+  <div class="timer" aria-live="polite">
+   <p class="tlab" id="tday">Bloco atual</p>
+   <div class="tname" id="tname"></div>
+   <div class="clock" id="clock">00:00</div>
+   <div class="bar"><i id="tbar"></i></div>
+   <div class="row">
+    <button class="pri" id="bPlay">Começar</button>
+    <button id="bReset">Reiniciar</button>
+    <button id="bBreak">Pausa de 10 min</button>
+    <button id="bDone">Feito, próximo</button>
+   </div>
+   <p class="msg" id="tmsg"></p>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="band">
+  <div class="wrap">
+   <h2>Horário</h2>
+   <p class="sub">Sábado com ます/て (lições 4–8), domingo com 辞書形, ない, た e a forma simples (lições 9–13).</p>
+   <div class="tabs" role="tablist">
+    <button role="tab" id="tabSat" aria-selected="true">Sábado · lições 4–8</button>
+    <button role="tab" id="tabSun" aria-selected="false">Domingo · lições 9–13</button>
+   </div>
+   <ol class="blocks" id="blocks"></ol>
+  </div>
+ </section>
+
+ <section class="band" style="padding-top:0">
+  <div class="wrap two">
+   <div class="panel">
+    <h2>Pontos perigosos</h2>
+    <p class="sub">Os pares que mais confundem. Quando você erra, o ponto vai direto para a lista de erros.</p>
+    <div id="quiz"></div>
+   </div>
+   <div class="panel">
+    <h2>Lista de erros</h2>
+    <p class="sub">É o que você revisa no 1º bloco de domingo e antes do simulado.</p>
+    <form class="add" id="addForm">
+     <select id="eLes" aria-label="Lição"></select>
+     <input id="eTxt" placeholder="ex.: くれる × もらう" aria-label="O que errou" autocomplete="off">
+     <button class="pri" type="submit">Anotar</button>
+    </form>
+    <ul class="errs" id="errs"></ul>
+    <div class="row" style="margin-top:14px">
+     <button id="bCopy">Copiar lista</button>
+     <button id="bClear">Apagar lista</button>
+    </div>
+    <p class="msg" id="emsg"></p>
+   </div>
+  </div>
+ </section>
+
+ <section class="band" style="padding-top:0">
+  <div class="wrap">
+   <p class="foot">O progresso fica salvo só neste navegador. Use o app (abas Por tabela e Prática) para os treinos citados em cada bloco. <button id="bAll" style="min-height:36px;font-size:14px;margin-left:6px">Zerar tudo</button></p>
+  </div>
+ </section>
+</main>
+
+<script>
+{
+const DAYS = [
+ { id: 'sat', name: 'Sábado', blocks: [
+  { min: 30, t: 'Aquecimento: adjetivos', d: 'Treino Por tabela: adjetivos い e な em negativo, passado e passado negativo. Atenção à pegadinha きれい / 有名 (são な).', p: ['〜くないです', '〜かったです', '〜じゃないです', 'いい → よくない'] },
+  { min: 50, t: 'Lições 4–5', d: 'Descrever lugares e falar do passado. Treine com os seus próprios lugares e o seu último fim de semana.', p: ['どんな N', 'N に N が あります', 'とても / あまり', 'Vました / Vませんでした', '〜でした', '好き / 欲しい', 'Vたいです', 'N へ N に 行きます'] },
+  { min: 50, t: 'Lição 6', d: 'Convites e comparação. Escreva 3 perguntas de comparação sobre coisas suas.', p: ['Vませんか', 'Vましょう', '〜は ちょっと…', 'A は B より', 'A と B と どちらが', 'N が いちばん', 'もう Vましたか / まだです'] },
+  { min: 40, t: 'Conjugação て', d: 'Treino Por tabela, forma て: grupo I com a tabela inteira (いちり / みびに / き / ぎ / し / ※いきます), depois grupos II e III. Até errar quase nada.', p: ['って', 'んで', 'いて / いで', 'して', '※いって'] },
+  { min: 50, t: 'Lição 7', d: 'Existência, pedidos e ações em andamento.', p: ['あります × います', 'Vてください', 'Vかた', 'Vましょうか', 'Vています', 'まだ / もう'] },
+  { min: 50, t: 'Lição 8', d: 'Família, características e dar/receber. Desenhe as setas de quem dá para quem.', p: ['住んでいます', '働いています', 'N は N が A', '〜くて / 〜で', 'あげます', 'もらいます', 'くれます'] },
+  { min: 20, t: 'Fechamento do sábado', d: 'Aba Prática com as lições 4–8 misturadas. Anote cada padrão que errar.', p: [] },
+ ]},
+ { id: 'sun', name: 'Domingo', blocks: [
+  { min: 20, t: 'Revisão de ontem', d: 'Refaça só os itens da lista de erros do sábado.', p: [] },
+  { min: 40, t: 'Conjugação 辞書形 · ない · た', d: 'Treino Por tabela: ます形 → 辞書形, depois ない, depois た. Um grupo por vez.', p: ['(い・ち・り)ます → (う・つ・る)', '→ (わ・た・ら)ない', '→ った / んだ / いた'] },
+  { min: 50, t: 'Lições 9–10', d: 'Hobbies, capacidade, permissão, proibição e mudança.', p: ['Vることです', 'Vることができます', 'V1て、V2て', 'Vてもいいですか', 'Vないでください', '〜くなります / 〜になります', 'まだ Vていません'] },
+  { min: 50, t: 'Lição 11', d: 'Rotina e forma simples. Converta 5 frases suas de です/ます para a forma simples.', p: ['Vています (hábito)', '〜たり〜たり', 'とき', 'forma simples', '〜から', '〜けど'] },
+  { min: 40, t: 'Lição 12', d: 'Sintomas e conselhos. Em 〜前に o verbo fica sempre no 辞書形, mesmo no passado.', p: ['〜んです', 'Vたほうがいい', 'Vないほうがいい', 'Vてから', 'Vる前に / N の前に'] },
+  { min: 50, t: 'Lição 13', d: 'Experiência e oração modificadora (私が 住んでいる 町). É o ponto mais difícil: monte 5 frases.', p: ['Vたことがあります', 'N という N', '知っています / 知りません', 'Nを Vています (roupa)', 'oração + N'] },
+  { min: 40, t: 'Simulado final', d: 'Aba Prática com as lições 4–13 misturadas, sem olhar o resumo. O que errar, revise na lição.', p: [] },
+ ]},
+];
+const ALL = DAYS.flatMap((d, di) => d.blocks.map((b, bi) => ({ ...b, key: d.id + bi, day: d.name, di, bi })));
+
+// quiz: [frase com ＿, opções (a 1ª é a certa), explicação, lição, tema]
+const QS = [
+ ['友達が 私に 本を ＿。', ['くれました', 'あげました', 'もらいました'], 'Alguém dá para mim (ou para alguém do meu grupo): くれる. O sujeito é quem dá.', 8, 'あげる / くれる / もらう'],
+ ['私は 友達に 花を ＿。', ['あげました', 'くれました'], 'Eu dou para outra pessoa: あげる. くれる nunca tem 私 como quem dá.', 8, 'あげる / くれる / もらう'],
+ ['私は 姉＿ かばんを もらいました。', ['に', 'が', 'を'], 'Com もらう, quem dá é marcado por に (ou から).', 8, 'あげる / くれる / もらう'],
+ ['母が 誕生日に セーターを ＿。', ['くれました', 'もらいました', 'あげました'], 'Minha mãe deu para mim: くれる. Com もらう o sujeito seria eu (私は 母に もらいました).', 8, 'あげる / くれる / もらう'],
+ ['田中さんは 今 電話を ＿。', ['しています', 'します', 'しました'], 'Ação acontecendo agora (今): Vています.', 7, 'usos de ている'],
+ ['兄は 銀行で ＿。', ['働いています', '働きます', '働いてください'], 'Profissão e situação atual: 働いています (e também 住んでいます).', 8, 'usos de ている'],
+ ['山田さんは 赤い セーターを ＿。', ['着ています', '着ます', '着ましょう'], 'Para descrever a roupa que alguém está usando: 着ています / はいています / かけています.', 13, 'usos de ている'],
+ ['富士山に 登った ＿ が ありますか。', ['こと', 'ほう', 'まえ'], 'Experiência: Vた + ことが あります.', 13, 'ことがある × ほうがいい'],
+ ['熱が ありますから、薬を 飲んだ ＿ が いいですよ。', ['ほう', 'こと', 'とき'], 'Conselho: Vた + ほうが いいです. Para "é melhor não": Vない + ほうが いいです.', 12, 'ことがある × ほうがいい'],
+ ['晩ご飯を ＿ 前に、手を 洗います。', ['食べる', '食べた', '食べて'], '前に pede sempre o 辞書形, mesmo falando do passado.', 12, '前に × てから'],
+ ['晩ご飯を ＿ から、テレビを 見ます。', ['食べて', '食べる', '食べた'], '"Depois de fazer": forma て + から.', 12, '前に × てから'],
+ ['日本へ ＿ とき、日本語が わかりませんでした。', ['来た', '来て', '来ます'], 'Antes de とき vem forma simples: aqui o passado (来た).', 11, 'forma simples'],
+ ['この 町は あまり ＿ です。', ['きれいじゃない', 'きれくない', 'きれいくない'], 'きれい é な-adjetivo, apesar de terminar em い: きれいじゃない.', 4, 'な-adjetivos em い'],
+ ['あの 人は ＿ 歌手です。', ['有名な', '有名い', '有名の'], '有名 é な-adjetivo: antes de substantivo leva な.', 4, 'な-adjetivos em い'],
+ ['先週は とても ＿ です。', ['忙しかった', '忙しいでした', '忙しかったでした'], 'Passado de い-adjetivo: 〜かったです. Nunca 〜いでした.', 5, 'adjetivos'],
+ ['この 部屋は ＿、明るいです。', ['静かで', '静かくて', '静かて'], 'Para ligar adjetivos: な-adjetivo + で, い-adjetivo 〜くて.', 8, 'adjetivos'],
+ ['ここで 写真を ＿ ください。', ['撮らないで', '撮らなくて', '撮って'], 'Pedir para não fazer: Vない + でください.', 10, 'ない形'],
+ ['週末は 映画を 見＿、買い物を したり します。', ['たり', 'て', 'ても'], 'Exemplos de atividades: Vたり、Vたり します.', 11, 'forma た'],
+ ['私が ＿ 町は とても 静かです。', ['住んでいる', '住んでいます', '住みます'], 'Oração que modifica um substantivo usa a forma simples: 住んでいる 町.', 13, 'oração modificadora'],
+ ['趣味は 写真を ＿ ことです。', ['撮る', '撮ります', '撮って'], 'Antes de こと vem o 辞書形.', 9, 'forma simples'],
+];
+
+const KEY = 'rev413';
+const DEF = { done: {}, cur: 'sat0', errs: [], tab: 'sat', score: [0, 0] };
+let S = JSON.parse(JSON.stringify(DEF));
+const load = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x) S = { ...S, ...x } } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const blk = k => ALL.find(b => b.key === k) || ALL[0];
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') };
+
+// ---------- timer ----------
+const T = { total: 0, left: 0, end: 0, run: false, brk: false, id: 0 };
+let actx = null;
+function beep() {
+ try {
+  actx ||= new (window.AudioContext || window.webkitAudioContext)();
+  [0, .35, .7].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + t + .3); o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .3) });
+ } catch (e) {}
+}
+function setTimer(sec, brk) { clearInterval(T.id); Object.assign(T, { total: sec, left: sec, run: false, brk }); paintTimer() }
+function tick() {
+ T.left = (T.end - Date.now()) / 1000;
+ if (T.left <= 0) { T.left = 0; T.run = false; clearInterval(T.id); beep(); $('tmsg').textContent = T.brk ? 'Pausa acabou. Hora do próximo bloco.' : 'Tempo! Marque o bloco como feito e faça uma pausa.' }
+ paintTimer();
+}
+function paintTimer() {
+ const b = blk(S.cur);
+ $('tday').textContent = T.brk ? 'Pausa' : b.day + ' · bloco ' + (b.bi + 1) + ' de 7';
+ $('tname').textContent = T.brk ? 'Levante, beba água, olhe para longe' : b.t;
+ const c = $('clock'); c.textContent = fmt(T.left);
+ c.className = 'clock' + (T.brk ? ' brk' : '') + (T.left <= 0 ? ' end' : '');
+ $('tbar').style.width = (T.total ? 100 * (1 - T.left / T.total) : 0) + '%';
+ $('tbar').style.background = T.brk ? '#1f7a4a' : '#26467a';
+ $('bPlay').textContent = T.run ? 'Pausar' : T.left < T.total && T.left > 0 ? 'Continuar' : 'Começar';
+}
+$('bPlay').onclick = () => {
+ if (actx === null) try { actx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) {}
+ if (T.run) { T.run = false; clearInterval(T.id); T.left = (T.end - Date.now()) / 1000 }
+ else { if (T.left <= 0) T.left = T.total; T.run = true; T.end = Date.now() + T.left * 1000; $('tmsg').textContent = ''; T.id = setInterval(tick, 250) }
+ paintTimer();
+};
+$('bReset').onclick = () => { setTimer(T.brk ? 600 : blk(S.cur).min * 60, T.brk); $('tmsg').textContent = '' };
+$('bBreak').onclick = () => { setTimer(600, true); $('bPlay').click() };
+$('bDone').onclick = () => { S.done[S.cur] = true; const i = ALL.findIndex(b => b.key === S.cur); const nx = ALL.slice(i + 1).find(b => !S.done[b.key]) || ALL.find(b => !S.done[b.key]); if (nx) pick(nx.key, false); else { $('tmsg').textContent = 'Todos os blocos feitos. おつかれさまでした！'; render() } save() };
+
+function pick(k, start) {
+ S.cur = k; const b = blk(k); S.tab = DAYS[b.di].id; save();
+ setTimer(b.min * 60, false); $('tmsg').textContent = ''; render();
+ if (start) { $('bPlay').click(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
+}
+
+// ---------- horário ----------
+function render() {
+ DAYS.forEach((d, di) => {
+  $(di ? 'stripSun' : 'stripSat').innerHTML = '<span>' + d.name.slice(0, 3) + '</span>' + d.blocks.map((b, bi) => { const k = d.id + bi; return '<div class="sq' + (S.done[k] ? ' d' : '') + (k === S.cur ? ' c' : '') + '" title="' + esc(b.t) + '">' + (S.done[k] ? '済' : bi + 1) + '</div>' }).join('');
+ });
+ const n = ALL.filter(b => S.done[b.key]).length, mins = ALL.filter(b => S.done[b.key]).reduce((a, b) => a + b.min, 0), tot = ALL.reduce((a, b) => a + b.min, 0);
+ $('sum').innerHTML = '<b>' + n + ' de 14</b> blocos feitos · <b>' + Math.floor(mins / 60) + 'h' + String(mins % 60).padStart(2, '0') + '</b> de ' + Math.floor(tot / 60) + 'h' + String(tot % 60).padStart(2, '0') + ' de estudo';
+ $('tabSat').setAttribute('aria-selected', S.tab === 'sat'); $('tabSun').setAttribute('aria-selected', S.tab === 'sun');
+ const d = DAYS.find(x => x.id === S.tab);
+ $('blocks').innerHTML = d.blocks.map((b, bi) => {
+  const k = d.id + bi, dn = !!S.done[k];
+  return '<li class="bk' + (dn ? ' done' : '') + (k === S.cur ? ' cur' : '') + '"><div class="min">' + b.min + '<small>min</small></div><div><h3>' + (bi + 1) + ' · ' + esc(b.t) + '</h3><p>' + esc(b.d) + '</p>' +
+   (b.p.length ? '<ul class="pats jp">' + b.p.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + '</div><div class="acts">' +
+   '<button class="pri" data-go="' + k + '">' + (k === S.cur ? 'Recomeçar' : 'Começar') + '</button><button data-tg="' + k + '">' + (dn ? 'Desmarcar' : 'Feito') + '</button></div>' +
+   (dn ? '<div class="stamp" aria-label="feito">済</div>' : '') + '</li>';
+ }).join('');
+ paintTimer();
+}
+$('blocks').onclick = e => {
+ const g = e.target.closest('[data-go]'), t = e.target.closest('[data-tg]');
+ if (g) pick(g.dataset.go, true);
+ if (t) { const k = t.dataset.tg; if (S.done[k]) delete S.done[k]; else S.done[k] = true; save(); render() }
+};
+$('tabSat').onclick = () => { S.tab = 'sat'; save(); render() };
+$('tabSun').onclick = () => { S.tab = 'sun'; save(); render() };
+
+// ---------- quiz ----------
+let order = [], qi = 0, answered = false;
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+function newRound() { order = shuffle(QS.map((_, i) => i)); qi = 0; S.score = [0, 0]; save(); showQ() }
+function showQ() {
+ answered = false;
+ if (qi >= order.length) {
+  $('quiz').innerHTML = '<p class="q jp">' + S.score[0] + ' / ' + S.score[1] + '</p><p class="hint">Rodada completa. ' + (S.score[0] === S.score[1] ? 'Nenhum erro: esses pontos estão firmes.' : 'Os erros foram para a lista ao lado.') + '</p><button class="pri" id="qAgain">Nova rodada</button>';
+  $('qAgain').onclick = newRound; return;
+ }
+ const [s, opts, , les, tema] = QS[order[qi]];
+ const sh = shuffle(opts.map((o, i) => [o, i]));
+ $('quiz').innerHTML = '<div class="qtop"><span>Questão ' + (qi + 1) + ' de ' + order.length + ' · acertos ' + S.score[0] + '/' + S.score[1] + '</span><span class="tag">L' + les + ' · ' + esc(tema) + '</span></div>' +
+  '<p class="q jp">' + esc(s).replace('＿', '<span class="bl">？</span>') + '</p><p class="hint">Escolha o que completa a frase (teclas 1–' + sh.length + ').</p>' +
+  '<div class="opts jp">' + sh.map(([o, i], n) => '<button data-i="' + i + '">' + esc(o) + '</button>').join('') + '</div><div id="qfb"></div>';
+}
+function answer(btn) {
+ if (answered || !btn) return; answered = true;
+ const [s, opts, exp, les, tema] = QS[order[qi]], ok = btn.dataset.i === '0';
+ S.score = [S.score[0] + (ok ? 1 : 0), S.score[1] + 1];
+ document.querySelectorAll('#quiz .opts button').forEach(b => { if (b.dataset.i === '0') b.classList.add('ok'); else if (b === btn) b.classList.add('no'); b.disabled = true });
+ $('quiz').querySelector('.bl').textContent = opts[0];
+ if (!ok) addErr(les, tema + ': ' + s.replace('＿', opts[0]));
+ save();
+ $('qfb').innerHTML = '<div class="exp">' + (ok ? '<b>Certo.</b> ' : '<b>Era ' + esc(opts[0]) + '.</b> ') + esc(exp) + '</div><div class="row" style="margin-top:12px"><button class="pri" id="qNext">Próxima (Enter)</button></div>';
+ $('qNext').onclick = () => { qi++; showQ() }; $('qNext').focus();
+}
+$('quiz').onclick = e => answer(e.target.closest('.opts button'));
+document.addEventListener('keydown', e => {
+ if (e.target.matches('input,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+ const r = $('quiz').getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+ if (!answered && /^[1-4]$/.test(e.key)) answer(document.querySelectorAll('#quiz .opts button')[e.key - 1]);
+ else if (answered && e.key === 'Enter' && document.activeElement?.id !== 'qNext') { e.preventDefault(); $('qNext')?.click() }
+});
+
+// ---------- erros ----------
+$('eLes').innerHTML = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(n => '<option value="' + n + '">L' + n + '</option>').join('');
+function addErr(l, txt) { if (!S.errs.some(x => x.t === txt)) S.errs.unshift({ l: +l, t: txt }); save(); renderErrs() }
+function renderErrs() {
+ const list = [...S.errs].sort((a, b) => a.l - b.l);
+ $('errs').innerHTML = list.length ? list.map(x => '<li><span class="l">L' + x.l + '</span><span class="jp">' + esc(x.t) + '</span><button data-del="' + S.errs.indexOf(x) + '" aria-label="Apagar">✕</button></li>').join('') : '<li class="empty" style="display:block">Nada anotado ainda. Erros do quiz entram aqui sozinhos.</li>';
+}
+$('errs').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; S.errs.splice(+b.dataset.del, 1); save(); renderErrs() };
+$('addForm').onsubmit = e => { e.preventDefault(); const t = $('eTxt').value.trim(); if (!t) return; addErr($('eLes').value, t); $('eTxt').value = ''; $('eTxt').focus() };
+$('bCopy').onclick = async () => {
+ const txt = [...S.errs].sort((a, b) => a.l - b.l).map(x => 'L' + x.l + ' · ' + x.t).join('\n') || '(vazia)';
+ try { await navigator.clipboard.writeText(txt); $('emsg').textContent = 'Lista copiada.' } catch (e) { $('emsg').textContent = 'Não consegui copiar neste navegador.' }
+};
+let confirmClear = 0;
+$('bClear').onclick = () => {
+ if (Date.now() - confirmClear > 3000) { confirmClear = Date.now(); $('emsg').textContent = 'Clique de novo para apagar tudo.'; return }
+ S.errs = []; save(); renderErrs(); $('emsg').textContent = 'Lista apagada.';
+};
+let confirmAll = 0;
+$('bAll').onclick = () => {
+ if (Date.now() - confirmAll > 3000) { confirmAll = Date.now(); $('bAll').textContent = 'Clique de novo para confirmar'; return }
+ S = JSON.parse(JSON.stringify(DEF)); save(); $('bAll').textContent = 'Zerar tudo'; pick('sat0', false); renderErrs(); newRound();
+};
+
+// ---------- início ----------
+function start(data) {
+ load(); if (data && data.cur) S = { ...S, ...data };
+ setTimer(blk(S.cur).min * 60, false); render(); renderErrs(); order = shuffle(QS.map((_, i) => i)); S.score = [0, 0]; showQ();
+}
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

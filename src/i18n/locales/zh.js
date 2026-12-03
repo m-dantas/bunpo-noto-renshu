@@ -27,6 +27,8 @@ export default {
     mixLead: '请在右侧页面选择课程和练习类型。',
     homeLead: '请选择上方四个菜单之一，或阅读右侧的介绍。',
     soon: '即将推出',
+    review: '复习 · 第4–13课',
+    reviewSub: '周末计划、计时器和测验（葡萄牙语）',
   },
   common: {
     all: '全部',

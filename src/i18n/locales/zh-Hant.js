@@ -33,7 +33,9 @@ export default {
     "home": "首頁",
     "mixLead": "請在右側頁面選擇課程和練習類型。",
     "homeLead": "請選擇上方四個選單之一，或閱讀右側的介紹。",
-    "soon": "即將推出"
+    "soon": "即將推出",
+    "review": "複習 · 第4–13課",
+    "reviewSub": "週末計畫、計時器和測驗（葡萄牙語）"
   },
   "common": {
     "all": "全部",
