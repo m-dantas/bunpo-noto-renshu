@@ -14,7 +14,7 @@ Uso:
   python scripts/shadowing/shadowing.py upload <dados> <pasta_mp3> [u1s01 ...]
 
 setup/upload leem SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY de <dados>/.env (segredo, fora do git).
-No bucket: index.json (lista das sections), json/u1s01.json, json/notes-u1.json, audio/01.mp3.
+No bucket: index.json (lista das sections), guide.json (como usar), json/u1s01.json, json/notes-u1.json, audio/01.mp3.
 """
 import html
 import json
@@ -363,8 +363,11 @@ def upload(data, audio, *names):
         nf = data / 'json' / f'notes-u{u}.json'
         if nf.exists():
             put(f'json/{nf.name}', nf.read_bytes(), 'application/json')
+    guide = data / 'json' / 'guide.json'  # como usar (método do livro): enviado sempre que existir
+    if guide.exists():
+        put('guide.json', guide.read_bytes(), 'application/json')
     # o índice sempre lista tudo o que existe na pasta de dados (e já foi enviado em algum momento)
-    index = {'book': 'shochukyu', 'title': 'シャドーイング 初中級', 'units': []}
+    index = {'book': 'shochukyu', 'title': 'シャドーイング 初中級', 'guide': guide.exists(), 'units': []}
     for f in sections(data, ()):
         sec = load(f)
         unit = next((u for u in index['units'] if u['unit'] == sec['unit']), None)

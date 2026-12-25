@@ -31,20 +31,27 @@ Abra o endereço do `preview` e, no Chrome/Edge, use o ícone de instalar na bar
 
 ```
 src/
-  App.vue                     # layout, menu lateral e navegação entre telas
+  App.vue                     # layout (barra do topo, breadcrumb, título) e navegação entre telas
   books/                      # livros de gramática (um por pasta)
     index.js                  # registro dos livros (BOOKS) e carregamento sob demanda (loadBook)
     shokyu/                   # できる日本語 初級
     shochukyu/                # できる日本語 初中級 (A2–B1)
   components/
-    SideMenu.vue              # menu lateral: livros, seletor A1–A2 / A2–B1 e lista das lições
+    AppBar.vue                # barra do topo: conta (entrar/sair) e idioma
+    Crumbs.vue                # breadcrumb (Início › 文法 · A2–B1 › 第8課 › …)
+    CardGrid.vue              # grade de cartões usada no início e nas listas de lições/capítulos
+    ShadowPage.vue            # 影読 Shadowing: login, lista de sections e guia
+    ShadowPlayer.vue          # player de uma section (velocidade, repetir, pausa, passos 1–5)
+    ShadowGuide.vue           # "Como usar": o método do livro
     LessonPage.vue            # "Resumo de gramática" + "Hora de praticar"
     GrammarDrill.vue          # treino de conjugação
     SentenceBuilder.vue       # criar frases (blocos ou escrever)
     KanaInput.vue             # campo com conversão romaji → hiragana/katakana
   data/                       # o que não pertence a um livro de gramática: kanji e verbos extras do 活用
   i18n/                       # interface (locales/) e traduções do conteúdo (content/<idioma>/<livro>/)
+  shadowing/store.js          # único arquivo que fala com o Supabase (login, bucket privado)
   utils/                      # conjugação, romaji → kana, perguntas, rubi (furigana)
+scripts/shadowing/            # ferramentas do conteúdo do shadowing (rodam só no seu computador)
 ```
 
 ## Rotas (endereços)
@@ -62,24 +69,41 @@ mostra a tela certa. O modo hash (`/#/…`) funciona em qualquer hospedagem e n�
 | `#/kanji/3`, `#/kanji/3/s2`, `#/kanji/3/s2/reading` | capítulo de kanji, seção e treino |
 | `#/katsuyo`, `#/katsuyo/form`, `#/katsuyo/rules` | 活用: treino, por tabela, regras |
 | `#/renshu` | treino misto |
+| `#/shadowing`, `#/shadowing/1/3` | 影読 Shadowing (com login): lista e section 3 da unit 1 |
 
 Endereços que não existem (lição ainda não pronta, parte a mais, caminho desconhecido) levam à lista do livro ou ao início.
 O "voltar à lição" de dentro de um treino usa o voltar do navegador quando você veio da lição, para o histórico não acumular idas e vindas.
 
-## Menu no celular
+## Navegação
 
-No celular há uma barra fixa no topo (☰ e o lugar onde você está). O menu abre como gaveta com fundo escurecido (toque fora,
-no ✕ ou em Esc para fechar). Trocar entre **文法 / 漢字** não fecha a gaveta, porque você ainda vai escolher a lição; ela só
-fecha ao escolher uma lição ou ao abrir Início e Treino misto. Ao voltar a um livro, você retorna à lição em que estava.
+Não há menu lateral. No topo fica uma barra fixa com a conta à esquerda (👤: Visitante → Entrar, ou o e-mail → Sair)
+e o idioma à direita (**文A PT**). Abaixo, o breadcrumb mostra onde você está (Início › 文法 · A2–B1 › 第8課 › …) e cada
+nível é um link. O início e as listas (lições, capítulos de kanji, sections do shadowing) usam os mesmos cartões
+(`CardGrid.vue`); a lista de lições tem o seletor **A1–A2 / A2–B1**, e a última lição aberta fica destacada.
 
 ## Início
 
-A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e explica cada menu. Para abri-la, clique em
-**文法ノート** no topo do menu lateral. Os números (lições e capítulos prontos) vêm dos dados, então se atualizam sozinhos.
+A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e tem cartões para cada área: Gramática
+(os livros, 活用 e 練習), Kanji e 影読 Shadowing (com 🔒 quando você não está logado). Os números (lições e capítulos
+prontos) vêm dos dados, então se atualizam sozinhos.
+
+## Shadowing (área privada)
+
+O conteúdo do livro *Shadowing 初中級* tem direitos autorais, então **nada dele fica no repositório nem no build**.
+Textos (JSON) e áudios (MP3) ficam num bucket **privado** do Supabase (`shadowing`), e uma regra
+(`scripts/shadowing/supabase.sql`) só deixa um usuário ler. O app baixa o conteúdo depois do login
+(`src/shadowing/store.js`, com o supabase-js carregado sob demanda); os MP3 usam links temporários (2 h).
+
+- Variáveis do build: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave publicável; veja `.env.example`).
+  Sem elas, o cartão do shadowing não aparece.
+- Player: toca diálogo a diálogo ou fala a fala, velocidade, repetir, pausa para repetir, esconder japonês/furigana/tradução,
+  notas e o seletor **Passo 1–5** (o método do livro), que ajusta os controles.
+- Ferramentas (`scripts/shadowing/shadowing.py`, rodam na pasta privada de dados, fora do repositório):
+  `render` (páginas do PDF em PNG), `check` (valida furigana, ordem, notas), `sync` (tempos das falas no MP3),
+  `review` (página local de revisão), `setup` (cria o bucket) e `upload` (envia JSON, áudios, notas, guia e índice).
+  A chave secreta do Supabase fica só no `.env` da pasta de dados.
 
 ## Livros
-
-O menu lateral tem um seletor de livros (**文法** e **漢字**):
 
 - **わたしの文法ノート** (gramática): dois livros, escolhidos no seletor **A1–A2 / A2–B1** acima da lista de lições.
   O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com lacunas e criação de frases; o A2–B1 (初中級) também tem as lições 1 a 15.
@@ -94,7 +118,7 @@ Treinos de kanji (`KanjiDrill.vue`): kanji → leitura, ler palavras (digitando 
 
 ## Treino misto (練習)
 
-O terceiro botão do menu lateral (**練習**) abre o treino misto: escolha um intervalo de lições (ex.: 1 a 5), os tipos de
+O cartão **練習** do início abre o treino misto: escolha um intervalo de lições (ex.: 1 a 5), os tipos de
 exercício (conjugar digitando, traduzir frase digitando, completar a lacuna) e a quantidade de questões. Ao final há o
 resultado por lição, a lista do que errou e o botão para refazer só os erros. O código está em `src/components/PracticeMix.vue`
 e usa os mesmos dados dos treinos por lição (`blanks.js`, `sentences.js`, `drillConfig.js`). Cada sessão usa um livro só,

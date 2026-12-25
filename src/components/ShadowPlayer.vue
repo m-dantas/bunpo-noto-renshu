@@ -1,0 +1,267 @@
+<script setup>
+// Player de shadowing de uma section: texto com furigana, tradução e o áudio cortado por fala
+// (os tempos de cada fala vêm do JSON, gerados por scripts/shadowing/shadowing.py sync).
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { loadSection, loadNotes, loadGuide, audioUrl } from '../shadowing/store'
+
+const props = defineProps({ unit: Number, section: Number, index: Object })
+const emit = defineEmits(['select'])
+const { t, locale } = useI18n()
+
+const meta = computed(() => props.index.units.find(u => u.unit === props.unit))
+const track = computed(() => meta.value.sections.find(s => s.section === props.section).track)
+const sec = ref(null), notes = ref(null), fail = ref(false), src = ref(''), audioFail = ref(false)
+const audio = ref(null)
+
+// ---------- preferências (salvas no aparelho) ----------
+const PREF = 'shadow.prefs'
+const RATES = [0.6, 0.75, 0.9, 1, 1.15]
+const read = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {} } catch (e) { return {} } }
+const prefs = ref({ rate: 1, loop: false, gap: false, jp: true, furi: true, tr: true, step: 0, ...read() })
+watch(prefs, v => { try { localStorage.setItem(PREF, JSON.stringify(v)) } catch (e) { /* sem storage */ } }, { deep: true })
+watch(() => prefs.value.rate, r => { if (audio.value) audio.value.playbackRate = r })
+
+// passos do método do livro (guide.json): cada passo ajusta os controles; dá para mexer depois
+const PRESETS = {
+  1: { jp: true, furi: true, tr: true, gap: false, loop: false }, // leia e entenda
+  2: { jp: true, furi: true, tr: false, gap: false },              // silent shadowing: ouvir lendo
+  3: { jp: false, tr: false, gap: false },                         // mumbling: sem texto
+  4: { jp: true, tr: false, gap: false },                          // shadowing com o texto
+  5: { jp: false, tr: false, gap: false, rate: 1 },                // prosody / content: sem texto, 1×
+}
+const guide = ref(null)
+const setStep = n => { prefs.value = { ...prefs.value, ...(prefs.value.step === n ? {} : PRESETS[n]), step: prefs.value.step === n ? 0 : n } }
+const curStep = computed(() => guide.value?.steps.find(s => s.n === prefs.value.step)) // passo escolhido (texto)
+
+// ---------- conteúdo ----------
+onMounted(async () => {
+  try {
+    const [s, url] = await Promise.all([loadSection(props.unit, props.section), audioUrl(track.value)])
+    sec.value = s
+    src.value = url
+  } catch (e) { fail.value = true }
+  if (meta.value.notes) loadNotes(props.unit).then(n => { notes.value = n }).catch(() => {})
+  if (props.index.guide) loadGuide().then(g => { guide.value = g }).catch(() => {})
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })
+
+// todas as falas da section numa lista só: k = posição na lista
+const flat = computed(() => (sec.value ? sec.value.items.flatMap((it, i) => it.lines.map((ln, j) => ({ ...ln, item: i, j }))) : []))
+const startOf = computed(() => { // posição da 1ª fala de cada diálogo
+  const out = []; let k = 0
+  for (const it of sec.value?.items || []) { out.push(k); k += it.lines.length }
+  return out
+})
+const ks = i => sec.value.items[i].lines.map((_, j) => startOf.value[i] + j)
+
+// 漢字《かんじ》 → rubi (como no script: números, ヶ e letras também podem ter leitura); [3] → botão da nota 3
+const RUBY = /([一-鿿々ヶ0-9０-９A-Za-zＡ-Ｚ-]+)《([^》]+)》/g
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const jpHtml = s => esc(s).replace(RUBY, '<ruby>$1<rt>$2</rt></ruby>')
+  .replace(/\[(\d+)\]/g, (_, n) => `<button type="button" class="nref" data-n="${n}" aria-label="${esc(t('shadow.note', { n }))}">${n}</button>`)
+const plain = s => s.replace(RUBY, '$1').replace(/\[\d+\]/g, '')
+const tr = x => (locale.value === 'en' && x.en ? x.en : x.pt)
+const note = n => notes.value?.notes.find(x => x.n === +n)
+
+// ---------- reprodução: uma fila de falas ----------
+const TAIL = 0.15 // segundos depois do fim marcado (o corte não engole o fim da fala)
+const cur = ref(-1)        // fala tocando (ou a próxima, na pausa entre elas)
+const playing = ref(false) // tocando ou na pausa para repetir
+let queue = [], qi = 0, timer = null, raf = 0
+
+function stop() {
+  clearTimeout(timer); timer = null
+  cancelAnimationFrame(raf)
+  audio.value?.pause()
+  playing.value = false
+}
+function playQueue(list) {
+  stop()
+  queue = list; qi = 0
+  seekPlay(queue[0])
+}
+function seekPlay(k) {
+  const a = audio.value
+  if (!a) return
+  timer = null
+  cur.value = k
+  a.currentTime = flat.value[k].t[0]
+  a.playbackRate = prefs.value.rate
+  playing.value = true
+  a.play().then(() => { raf = requestAnimationFrame(step) }).catch(() => { playing.value = false })
+}
+function step() {
+  const a = audio.value
+  if (!a || a.paused) return
+  if (a.currentTime >= flat.value[queue[qi]].t[1] + TAIL) return endOfLine()
+  raf = requestAnimationFrame(step)
+}
+function endOfLine() {
+  const a = audio.value, ln = flat.value[queue[qi]], last = qi === queue.length - 1
+  if (last && !prefs.value.loop) { stop(); return }
+  qi = last ? 0 : qi + 1
+  const next = queue[qi]
+  // pausa para repetir: o mesmo tempo da fala (na velocidade atual) + um respiro
+  const wait = prefs.value.gap ? (ln.t[1] - ln.t[0]) / prefs.value.rate + 0.6 : last ? 0.8 : 0
+  // fala seguinte logo adiante no áudio: deixa tocar a pausa natural entre as duas
+  if (!wait && flat.value[next].t[0] >= a.currentTime - 0.05) {
+    cur.value = next
+    raf = requestAnimationFrame(step)
+    return
+  }
+  a.pause()
+  cur.value = next
+  timer = setTimeout(() => seekPlay(next), wait * 1000)
+}
+
+const allKs = () => flat.value.map((_, k) => k)
+function toggle() {
+  if (playing.value) stop()
+  else playQueue(queue.length ? queue.slice(qi).concat(queue.slice(0, qi)) : allKs())
+}
+function clickLine(e, k) {
+  const btn = e.target.closest('.nref') // número de nota: abre/fecha a nota em vez de tocar
+  if (btn) { openNote.value = openNote.value?.k === k && openNote.value.n === btn.dataset.n ? null : { k, n: btn.dataset.n }; return }
+  playQueue([k])
+}
+function onKey(e) {
+  if (e.target.closest('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey || !flat.value.length) return
+  if (e.key === ' ') { e.preventDefault(); toggle() }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault()
+    const k = Math.min(flat.value.length - 1, Math.max(0, (cur.value < 0 ? -1 : cur.value) + (e.key === 'ArrowRight' ? 1 : -1)))
+    playQueue([k])
+  }
+}
+// o link do áudio vale 2 horas: se expirar (erro ao tocar), pede outro uma vez
+let renewed = false
+async function onAudioError() {
+  if (renewed) { audioFail.value = true; return }
+  renewed = true
+  try { src.value = await audioUrl(track.value) } catch (e) { audioFail.value = true }
+}
+
+const openNote = ref(null)
+// fala atual sempre visível (ao tocar tudo, a tela acompanha)
+watch(cur, k => {
+  if (k < 0 || queue.length < 2) return
+  document.querySelector(`.ln[data-k="${k}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+})
+
+// ---------- navegação entre sections ----------
+const order = computed(() => props.index.units.flatMap(u => u.sections.map(s => [u.unit, s.section])))
+const pos = computed(() => order.value.findIndex(([u, s]) => u === props.unit && s === props.section))
+const prev = computed(() => order.value[pos.value - 1])
+const next = computed(() => order.value[pos.value + 1])
+const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
+</script>
+
+<template>
+  <div class="player" :class="{ nofuri: !prefs.furi, nojp: !prefs.jp }">
+    <h2 class="go" style="margin-top: 0">Unit {{ unit }} · section {{ section }} <small class="muted">{{ t('shadow.track', { n: String(track).padStart(2, '0') }) }}</small></h2>
+    <p v-if="fail" class="bad">{{ t('shadow.loadFail') }}</p>
+    <p v-else-if="!sec">{{ t('shadow.loading') }}</p>
+
+    <template v-else>
+      <audio ref="audio" :src="src" preload="auto" @error="onAudioError" @pause="playing = !!timer" @play="playing = true"></audio>
+      <p v-if="audioFail" class="bad">{{ t('shadow.audioFail') }}</p>
+
+      <!-- controles: ficam presos no topo ao rolar -->
+      <div class="ctrl">
+        <div v-if="guide" class="row0" role="group" :aria-label="t('shadow.step')">
+          <span class="muted">{{ t('shadow.step') }}</span>
+          <button v-for="s in guide.steps" :key="s.n" type="button" :class="{ on: prefs.step === s.n }" :aria-pressed="prefs.step === s.n" :title="s.title" @click="setStep(s.n)">{{ s.n }}</button>
+        </div>
+        <div class="row1">
+          <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}</button>
+          <label class="sp">{{ t('shadow.speed') }}
+            <select v-model.number="prefs.rate"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
+          </label>
+        </div>
+        <div class="row2">
+          <label><input v-model="prefs.loop" type="checkbox"> {{ t('shadow.loop') }}</label>
+          <label><input v-model="prefs.gap" type="checkbox"> {{ t('shadow.gap') }}</label>
+          <span class="sep" aria-hidden="true">|</span>
+          <label><input v-model="prefs.jp" type="checkbox"> {{ t('shadow.jp') }}</label>
+          <label><input v-model="prefs.furi" type="checkbox"> {{ t('shadow.furi') }}</label>
+          <label><input v-model="prefs.tr" type="checkbox"> {{ t('shadow.tr') }}</label>
+        </div>
+      </div>
+      <p v-if="curStep" class="stepnote"><b>{{ t('shadow.step') }} {{ curStep.n }} · {{ curStep.title }}</b><span v-if="curStep.method" class="muted"> ({{ curStep.method }})</span><br>{{ curStep.text }} <span class="app">{{ curStep.app }}</span></p>
+      <p v-else class="hint">{{ t('shadow.howTo') }}</p>
+
+      <article v-for="(it, i) in sec.items" :key="i" class="topic dlg">
+        <div class="dh">
+          <button type="button" class="num" :title="t('shadow.playItem', { n: it.n })" :aria-label="t('shadow.playItem', { n: it.n })" @click="playQueue(ks(i))">▶ {{ it.n }}</button>
+          <span v-if="it.style" class="tag" :title="t('shadow.style.' + STYLE[it.style])">{{ it.style }} · {{ t('shadow.style.' + STYLE[it.style]) }}</span>
+        </div>
+        <p v-if="it.scene" class="scene"><span lang="ja" class="jp" v-html="'（' + jpHtml(it.scene.jp) + '）'"></span> <span v-if="prefs.tr">{{ tr(it.scene) }}</span></p>
+        <div v-for="(ln, j) in it.lines" :key="j" class="ln" :class="{ on: cur === startOf[i] + j }" :data-k="startOf[i] + j" @click="clickLine($event, startOf[i] + j)">
+          <b class="who">{{ ln.who }}</b>
+          <div>
+            <p class="jp" lang="ja" v-html="jpHtml(ln.jp)"></p>
+            <p v-if="prefs.tr" class="trl">{{ tr(ln) }}</p>
+            <p v-if="openNote && openNote.k === startOf[i] + j && note(openNote.n)" class="note" @click.stop>
+              <b>{{ openNote.n }} · <span lang="ja">{{ plain(note(openNote.n).term) }}</span></b> {{ tr(note(openNote.n)) }}
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <details v-if="notes" class="notes">
+        <summary>{{ t('shadow.notes', { n: unit }) }}</summary>
+        <p v-for="n in notes.notes" :key="n.n"><b>{{ n.n }} · <span lang="ja" v-html="jpHtml(n.term)"></span></b><br>{{ tr(n) }}</p>
+      </details>
+      <details v-if="notes && notes.column" class="notes">
+        <summary>{{ t('shadow.column') }} · <span lang="ja" v-html="jpHtml(notes.column.title)"></span></summary>
+        <p>{{ notes.column.intro_pt }}</p>
+        <div v-for="(x, i) in notes.column.items" :key="i" class="ex">
+          <p class="jp" lang="ja">{{ x.kana }}</p>
+          <p v-if="x.jp !== x.kana" class="tr" lang="ja" v-html="jpHtml(x.jp)"></p>
+          <p class="tr">{{ x.pt }}</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <button v-if="prev" class="back" @click="emit('select', ...prev)">← {{ prev[0] === unit ? '' : 'Unit ' + prev[0] + ' · ' }}section {{ prev[1] }}</button><span v-else></span>
+        <button v-if="next" class="back" @click="emit('select', ...next)">{{ next[0] === unit ? '' : 'Unit ' + next[0] + ' · ' }}section {{ next[1] }} →</button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.ctrl { position: sticky; top: calc(var(--bar-h) + 6px); z-index: 5; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: 0 2px 10px rgba(30, 45, 60, .07); }
+.row0 { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: .9rem; }
+.row0 button { min-width: 2.2rem; padding: 3px 10px; background: var(--sheet); color: var(--ink); border-color: var(--line); font-weight: 400; }
+.row0 button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.stepnote { background: var(--sheet); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 12px 0; font-size: .95rem; line-height: 1.6; }
+.stepnote .app { color: var(--accent); }
+.row1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.row1 .big { min-width: 9.5rem; }
+.sp { margin: 0; }
+.row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-top: 6px; font-size: .92rem; }
+.row2 label { margin: 2px 12px 2px 0; gap: 6px; }
+.sep { color: var(--line); margin-right: 12px; }
+.dlg { padding: 10px 16px; }
+.dh { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
+.num { padding: 2px 12px; font-size: .95rem; }
+.tag { font-size: .8rem; padding: 1px 10px; }
+.scene { margin: 4px 0 0 !important; color: var(--ok); }
+.ln { display: grid; grid-template-columns: 1.4em 1fr; gap: 0 8px; padding: 6px 8px; margin: 2px -8px; border-radius: 10px; cursor: pointer; border: 1.5px solid transparent; }
+.ln:hover { border-color: var(--line); }
+.ln.on { background: var(--chip); border-color: var(--accent); }
+.who { color: var(--muted); line-height: 2.2; }
+.jp { font-size: 1.35rem; line-height: 2.1; margin: 0 !important; }
+.jp :deep(rt) { font-size: .62rem; color: var(--muted); }
+.nofuri :deep(rt) { visibility: hidden; }
+.nojp .ln .jp, .nojp .scene .jp { filter: blur(7px); transition: filter .15s; }
+.nojp .ln:hover .jp { filter: none; }
+.trl { color: var(--muted); margin: 0 !important; font-size: 1rem; line-height: 1.5; }
+:deep(.nref) { font-size: .65rem; padding: 0 5px; margin: 0 2px; border-radius: 999px; vertical-align: super; line-height: 1.3; background: var(--sheet); color: var(--accent); border: 1.5px solid var(--accent); }
+.note { background: var(--paper); border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px !important; font-size: .95rem; line-height: 1.6; cursor: default; }
+.notes p { margin: 10px 0; }
+.notes .ex .jp { font-size: 1.2rem; }
+</style>

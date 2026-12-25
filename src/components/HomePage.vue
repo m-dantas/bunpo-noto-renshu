@@ -1,83 +1,91 @@
 <script setup>
+// Início: a proposta e os cartões de cada área (gramática, kanji, shadowing). O guia completo fica recolhido.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { bookOf } from '../books'
+import { BOOKS, bookOf } from '../books'
 import { KCHAPTERS, ALL_KANJI } from '../data/kanji'
+import { bookPath, kanjiPath, conjPath, shadowPath } from '../router'
+import { configured, user } from '../shadowing/store'
+import CardGrid from './CardGrid.vue'
 
-defineEmits(['open'])
+const emit = defineEmits(['open'])
 const { t } = useI18n()
-// o texto de apresentação descreve o livro 初級
-const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
-const nLessons = READY.length
-const readyList = READY.join(', ')
+const open = p => emit('open', p)
+
 const nChapters = KCHAPTERS.filter(c => c.ready).length
+const gram = computed(() => [
+  ...BOOKS.map(b => ({ key: bookPath(b.id), label: b.name, title: b.title.split(' · ')[0], lang: 'ja', sub: t('hub.lessons', { n: b.ready.length, total: b.lessons.length }) })),
+  { key: conjPath(), label: '活用', title: t('conj.name'), sub: t('conj.sub') },
+  { key: '/renshu', label: '練習', title: t('menu.mix'), sub: t('app.sub.mix') },
+])
+const kanji = computed(() => [{ key: kanjiPath(), label: '漢字', title: 'hop! step! jump! 初級 I', sub: t('hub.chapters', { n: nChapters, k: ALL_KANJI.length }) }])
+const shadow = computed(() => [{ key: shadowPath(), label: '影読', title: 'シャドーイング 初中級', lang: 'ja', badge: user.value ? '' : '🔒', sub: t(user.value ? 'hub.shadowIn' : 'hub.shadowLocked') }])
+
+// o guia descreve o livro 初級
+const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
 </script>
 
 <template>
   <section>
-    <h2 class="go" style="margin-top: 0">{{ t('home.h1') }}</h2>
-    <article class="topic">
+    <article class="topic proposta">
       <p v-html="t('home.p1')"></p>
       <p v-html="t('home.p2')"></p>
-      <p class="lead" style="margin-bottom: 0">{{ t('home.p3') }}</p>
     </article>
 
-    <h2 class="go">{{ t('home.h2') }}</h2>
-    <p class="lead">{{ t('home.menusLead') }}</p>
+    <h2 class="go">{{ t('home.bunpoTitle') }}</h2>
+    <CardGrid :items="gram" @pick="open" />
 
-    <article class="topic">
-      <h2>{{ t('home.bunpoTitle') }}</h2>
-      <p v-html="t('home.bunpo1', { n: nLessons, total: LESSONS.length, list: readyList })"></p>
+    <h2 class="go">{{ t('home.kanjiTitle') }}</h2>
+    <CardGrid :items="kanji" @pick="open" />
+
+    <template v-if="configured">
+      <h2 class="go">影読 · {{ t('shadow.name') }}</h2>
+      <CardGrid :items="shadow" @pick="open" />
+    </template>
+
+    <details class="guide">
+      <summary>{{ t('hub.guide') }}</summary>
+      <p class="lead">{{ t('home.p3') }}</p>
+
+      <h3>{{ t('home.bunpoTitle') }}</h3>
+      <p v-html="t('home.bunpo1', { n: READY.length, total: LESSONS.length, list: READY.join(', ') })"></p>
       <p v-html="t('home.bunpo2')"></p>
       <p><span class="pat">{{ t('home.bDrill') }}</span> {{ t('home.bDrillD') }}</p>
       <p><span class="pat">{{ t('home.bBuild') }}</span> {{ t('home.bBuildD') }}</p>
       <p><span class="pat">{{ t('home.bCue') }}</span> {{ t('home.bCueD') }}</p>
       <p><span class="pat">{{ t('home.bNum') }}</span> {{ t('home.bNumD') }}</p>
       <p v-html="t('home.bunpo3')"></p>
-      <button @click="$emit('open', 'bunpo')">{{ t('home.bunpoBtn') }}</button>
-    </article>
 
-    <article class="topic">
-      <h2>{{ t('home.kanjiTitle') }}</h2>
+      <h3>{{ t('home.kanjiTitle') }}</h3>
       <p v-html="t('home.kanji1', { n: nChapters, k: ALL_KANJI.length })"></p>
       <p v-html="t('home.kanji2')"></p>
       <p>
         <span class="pat">{{ t('kanji.modes.reading') }}</span> <span class="pat">{{ t('kanji.modes.word') }}</span>
         <span class="pat">{{ t('kanji.modes.kmean') }}</span> <span class="pat">{{ t('kanji.modes.mkanji') }}</span>
       </p>
-      <button @click="$emit('open', 'kanji')">{{ t('home.kanjiBtn') }}</button>
-    </article>
 
-    <article class="topic">
-      <h2>活用 · {{ t('conj.name') }}</h2>
+      <h3>活用 · {{ t('conj.name') }}</h3>
       <p v-html="t('conj.home1')"></p>
       <p v-html="t('conj.home2')"></p>
-      <button @click="$emit('open', 'conj')">{{ t('conj.homeBtn') }}</button>
-    </article>
 
-    <article class="topic">
-      <h2>{{ t('home.mixTitle') }}</h2>
+      <h3>{{ t('home.mixTitle') }}</h3>
       <p v-html="t('home.mix1')"></p>
       <p><span class="pat">{{ t('home.mConj') }}</span> {{ t('home.mConjD') }}</p>
       <p><span class="pat">{{ t('home.mSent') }}</span> {{ t('home.mSentD') }}</p>
       <p><span class="pat">{{ t('home.mBlank') }}</span> {{ t('home.mBlankD') }}</p>
       <p v-html="t('home.mix2')"></p>
-      <button @click="$emit('open', 'mix')">{{ t('home.mixBtn') }}</button>
-    </article>
 
-    <h2 class="go">{{ t('home.h3') }}</h2>
-    <article class="topic">
+      <h3>{{ t('home.h3') }}</h3>
       <p v-html="t('home.type1')"></p>
       <div class="ex"><p class="jp">masu → ます</p><p class="tr">{{ t('home.typeHira') }}</p></div>
       <div class="ex"><p class="jp">MASU → マス</p><p class="tr">{{ t('home.typeKata') }}</p></div>
       <p v-html="t('home.type2')"></p>
-    </article>
 
-    <h2 class="go">{{ t('home.h4') }}</h2>
-    <article class="topic">
+      <h3>{{ t('home.h4') }}</h3>
       <p v-html="t('home.tip1')"></p>
       <p v-html="t('home.tip2')"></p>
       <p v-html="t('home.tip3')"></p>
       <p v-html="t('home.tip4')"></p>
-    </article>
+    </details>
   </section>
 </template>
