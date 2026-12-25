@@ -43,13 +43,15 @@ src/
     ShadowPage.vue            # 影読 Shadowing: login, lista de sections e guia
     ShadowPlayer.vue          # player de uma section (velocidade, repetir, pausa, passos 1–5)
     ShadowGuide.vue           # "Como usar": o método do livro
+    ShadowProgress.vue        # meu progresso: meta, sequência, calendário, sections
     LessonPage.vue            # "Resumo de gramática" + "Hora de praticar"
     GrammarDrill.vue          # treino de conjugação
     SentenceBuilder.vue       # criar frases (blocos ou escrever)
     KanaInput.vue             # campo com conversão romaji → hiragana/katakana
   data/                       # o que não pertence a um livro de gramática: kanji e verbos extras do 活用
   i18n/                       # interface (locales/) e traduções do conteúdo (content/<idioma>/<livro>/)
-  shadowing/store.js          # único arquivo que fala com o Supabase (login, bucket privado)
+  shadowing/store.js          # login e leitura do bucket privado no Supabase
+  shadowing/progress.js       # progresso do shadowing (aparelho + Supabase)
   utils/                      # conjugação, romaji → kana, perguntas, rubi (furigana)
 scripts/shadowing/            # ferramentas do conteúdo do shadowing (rodam só no seu computador)
 ```
@@ -70,6 +72,7 @@ mostra a tela certa. O modo hash (`/#/…`) funciona em qualquer hospedagem e n�
 | `#/katsuyo`, `#/katsuyo/form`, `#/katsuyo/rules` | 活用: treino, por tabela, regras |
 | `#/renshu` | treino misto |
 | `#/shadowing`, `#/shadowing/1/3` | 影読 Shadowing (com login): lista e section 3 da unit 1 |
+| `#/shadowing/progress` | meu progresso no shadowing |
 
 Endereços que não existem (lição ainda não pronta, parte a mais, caminho desconhecido) levam à lista do livro ou ao início.
 O "voltar à lição" de dentro de um treino usa o voltar do navegador quando você veio da lição, para o histórico não acumular idas e vindas.
@@ -98,6 +101,12 @@ Textos (JSON) e áudios (MP3) ficam num bucket **privado** do Supabase (`shadowi
   Sem elas, o cartão do shadowing não aparece.
 - Player: toca diálogo a diálogo ou fala a fala, velocidade, repetir, pausa para repetir, esconder japonês/furigana/tradução,
   notas e o seletor **Passo 1–5** (o método do livro), que ajusta os controles.
+- Progresso (`src/shadowing/progress.js`, tela `#/shadowing/progress`): o player registra sozinho o tempo de treino
+  (tocando ou na pausa para repetir) e as **passadas** (tocar uma section inteira = 1; cada fala ouvida vale
+  1/nº de falas). Meta diária em minutos (padrão 10, como o livro) e passadas para considerar uma section treinada
+  (padrão 10), sequência de dias, calendário de 12 semanas, sugestão do dia e o botão "dominada". Grava no aparelho
+  e sincroniza com o Supabase (tabelas de `scripts/shadowing/progress.sql`, cada linha só do dono); sem as tabelas,
+  fica só no aparelho. O início e a lista de sections mostram o aviso do dia ("Você ainda não treinou hoje").
 - Ferramentas (`scripts/shadowing/shadowing.py`, rodam na pasta privada de dados, fora do repositório):
   `render` (páginas do PDF em PNG), `build` (transcrição em texto compacto → JSON), `check` (valida furigana, ordem, notas), `sync` (tempos das falas no MP3),
   `review` (página local de revisão), `setup` (cria o bucket) e `upload` (envia JSON, áudios, notas, guia e índice).

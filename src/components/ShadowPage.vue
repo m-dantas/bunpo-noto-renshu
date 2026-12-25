@@ -7,10 +7,13 @@ import { configured, user, started, index, indexFail, start, login, loadIndex, l
 import ShadowPlayer from './ShadowPlayer.vue'
 import CardGrid from './CardGrid.vue'
 import ShadowGuide from './ShadowGuide.vue'
+import ShadowProgress from './ShadowProgress.vue'
+import { goal, todayMin, goalMet, streak, bySec, mastered, secKey, suggest } from '../shadowing/progress'
 
-const props = defineProps({ unit: Number, section: Number })
-const emit = defineEmits(['select'])
-const { t } = useI18n()
+const props = defineProps({ unit: Number, section: Number, progress: Boolean })
+const emit = defineEmits(['select', 'progress'])
+const { t, locale } = useI18n()
+const nf = (x, d = 1) => x.toLocaleString(locale.value, { maximumFractionDigits: d })
 
 onMounted(() => start().catch(() => {}))
 
@@ -30,8 +33,14 @@ const GSEEN = 'shadow.guideSeen'
 const guideOpen = ref((() => { try { return !localStorage.getItem(GSEEN) } catch (e) { return true } })())
 const onGuide = e => { guideOpen.value = e.target.open; try { localStorage.setItem(GSEEN, '1') } catch (err) { /* sem storage */ } }
 // sections de uma unit no padrão de cartões do app
-const cards = u => u.sections.map(s => ({ key: s.section, label: `section ${s.section}`, title: s.preview, lang: 'ja',
-  sub: t('shadow.track', { n: String(s.track).padStart(2, '0') }) + ' · ' + t('shadow.dialogs', { n: s.items }) }))
+// (com o progresso: passadas e ✓ quando dominada)
+const cards = u => u.sections.map(s => {
+  const k = secKey(u.unit, s.section), p = bySec.value[k]?.p || 0
+  return { key: s.section, label: `section ${s.section}`, title: s.preview, lang: 'ja', badge: mastered.value[k] ? '✓' : '',
+    sub: t('shadow.track', { n: String(s.track).padStart(2, '0') }) + ' · ' + t('shadow.dialogs', { n: s.items }) + (p ? ' · ' + t('prog.passesShort', { n: nf(p), g: goal.value.passes }) : '') }
+})
+const order = computed(() => (index.value ? index.value.units.flatMap(u => u.sections.map(s => [u.unit, s.section])) : []))
+const sug = computed(() => suggest(order.value))
 
 const found = computed(() => {
   if (!index.value || props.unit == null) return null
@@ -59,6 +68,7 @@ const found = computed(() => {
       <p v-if="indexFail" class="bad">{{ t('shadow.loadFail') }} <button class="linkbtn" @click="retry">{{ t('shadow.retry') }}</button></p>
       <p v-else-if="!index">{{ t('shadow.loading') }}</p>
 
+      <ShadowProgress v-else-if="progress" :index="index" @select="(u, s) => emit('select', u, s)" />
       <ShadowPlayer v-else-if="found" :key="unit + '-' + section" :unit="unit" :section="section" :index="index" @select="(u, s) => emit('select', u, s)" />
 
       <template v-else>
@@ -67,6 +77,17 @@ const found = computed(() => {
           <summary>{{ guide.title }}</summary>
           <ShadowGuide :guide="guide" />
         </details>
+        <!-- resumo do dia: meta, sequência e sugestão -->
+        <div class="topic daybox">
+          <p class="dl">
+            <b v-if="goalMet" class="ok">✓ {{ t('prog.goalDoneShort') }}</b>
+            <b v-else-if="todayMin < 1">{{ t('prog.notYet') }}</b>
+            <b v-else>{{ t('prog.left', { n: nf(goal.min - todayMin, 0) }) }}</b>
+            <span class="muted"> · {{ t('prog.todayOf', { n: nf(todayMin, 0), g: goal.min }) }}<template v-if="streak"> · 🔥 {{ t('prog.streakN', { n: streak }) }}</template></span>
+          </p>
+          <p v-if="sug" class="dl">{{ t('prog.sug.' + sug.kind) }}: <button type="button" class="linkbtn" @click="emit('select', ...sug.at)">Unit {{ sug.at[0] }} · section {{ sug.at[1] }}</button></p>
+          <button type="button" class="back" @click="emit('progress')">{{ t('prog.see') }} →</button>
+        </div>
         <p class="lead">{{ t('shadow.choose') }}</p>
         <div v-for="u in index.units" :key="u.unit">
           <h2 class="go">Unit {{ u.unit }}</h2>
@@ -82,4 +103,7 @@ const found = computed(() => {
 .login .fld { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0 0 12px; }
 .login input { font: inherit; font-size: 1.1rem; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .login input:focus { border-color: var(--accent); outline: none; }
+.daybox { padding: 12px 16px; }
+.daybox .dl { margin: 0 0 6px; }
+.daybox .ok { color: var(--ok); }
 </style>

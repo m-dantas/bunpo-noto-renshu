@@ -18,7 +18,7 @@ import FormDrill from './components/FormDrill.vue'
 import HomePage from './components/HomePage.vue'
 import ShadowPage from './components/ShadowPage.vue'
 import { BOOKS, bookOf, bookBySlug, loadBook, currentBook } from './books'
-import { bookPath, kanjiPath, conjPath, shadowPath, partOf } from './router'
+import { bookPath, kanjiPath, conjPath, shadowPath, PROGRESS_PATH, partOf } from './router'
 import { KCHAPTERS } from './data/kanji'
 import { useI18n } from 'vue-i18n'
 import { tc } from './i18n'
@@ -29,7 +29,8 @@ const { t, locale } = useI18n()
 // Navegação: cartões (início e listas de lições/capítulos/sections) + breadcrumb no topo de cada página.
 const route = useRoute(), router = useRouter()
 const P = x => (x === undefined || x === '' ? null : x) // parâmetro opcional ausente
-const book = computed(() => (['bunpo', 'kanji', 'conj', 'mix', 'shadow'].includes(route.name) ? route.name : 'home')) // home | bunpo | kanji | conj | mix | shadow
+const book = computed(() => (route.name === 'shadowProg' ? 'shadow' : ['bunpo', 'kanji', 'conj', 'mix', 'shadow'].includes(route.name) ? route.name : 'home')) // home | bunpo | kanji | conj | mix | shadow
+const sProg = computed(() => route.name === 'shadowProg') // meu progresso no shadowing
 const sUnit = computed(() => (book.value === 'shadow' && P(route.params.unit) != null ? +route.params.unit : null))
 const sSection = computed(() => (sUnit.value == null ? null : +route.params.section))
 const cur = computed(() => { // lição (bunpo) ou capítulo (kanji)
@@ -100,6 +101,7 @@ const crumbs = computed(() => {
   if (book.value === 'shadow') {
     c.push({ label: '影読 · ' + t('shadow.name'), to: shadowPath() })
     if (sUnit.value != null) c.push({ label: `Unit ${sUnit.value} · section ${sSection.value}`, to: shadowPath(sUnit.value, sSection.value) })
+    if (sProg.value) c.push({ label: t('prog.title'), to: PROGRESS_PATH })
     return c
   }
   const isB = book.value === 'bunpo'
@@ -114,7 +116,7 @@ const title = computed(() => {
   if (book.value === 'home') return '文法ノート'
   if (book.value === 'conj') return '活用 · ' + t('conj.name')
   if (book.value === 'mix') return '練習 · ' + t('app.mixName')
-  if (book.value === 'shadow') return 'シャドーイング 初中級'
+  if (book.value === 'shadow') return sProg.value ? t('prog.title') : 'シャドーイング 初中級'
   if (cur.value == null) return book.value === 'bunpo' ? B.value.title : '漢字 hop! step! jump!'
   return lessonName.value
 })
@@ -160,7 +162,7 @@ const setConj = m => router.push(conjPath(m))
         <!-- os treinos geram as questões já no idioma escolhido: ao trocar de idioma, recomeçam (:key) -->
         <HomePage v-if="book === 'home'" @open="p => router.push(p)" />
         <PracticeMix v-else-if="book === 'mix'" :key="'mix-' + locale" />
-        <ShadowPage v-else-if="book === 'shadow'" :unit="sUnit" :section="sSection" @select="(u, x) => router.push(shadowPath(u, x))" />
+        <ShadowPage v-else-if="book === 'shadow'" :unit="sUnit" :section="sSection" :progress="sProg" @select="(u, x) => router.push(shadowPath(u, x))" @progress="router.push(PROGRESS_PATH)" />
         <template v-else-if="book === 'conj'">
           <div class="modes" role="tablist" :aria-label="t('conj.name')">
             <button v-for="m in ['practice', 'form', 'rules']" :key="m" type="button" role="tab" :aria-selected="conjTab === m" :class="{ on: conjTab === m }" @click="setConj(m)">{{ t('rules.tab.' + m) }}</button>

@@ -9,6 +9,7 @@
 //   /katsuyo   /katsuyo/form   /katsuyo/rules         活用 (treino, por tabela, regras)
 //   /renshu                             treino misto
 //   /shadowing   /shadowing/1/3         シャドーイング (área com login): lista e section 3 da unit 1
+//   /shadowing/progress                 meu progresso no shadowing
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { BOOKS, bookBySlug, bookOf } from './books'
 import { KCHAPTERS } from './data/kanji'
@@ -29,6 +30,7 @@ export const bookPath = (id, lesson = null, tab = 0, mode = null) =>
 export const kanjiPath = (ch = null, tab = 0, mode = null) =>
   '/kanji' + (ch == null ? '' : '/' + ch + partSeg(tab, 's') + (mode ? '/' + mode : ''))
 export const shadowPath = (unit = null, section = null) => '/shadowing' + (unit == null ? '' : `/${unit}/${section}`)
+export const PROGRESS_PATH = '/shadowing/progress'
 export const conjPath = tab => '/katsuyo' + (tab && tab !== 'practice' ? '/' + tab : '')
 
 export const router = createRouter({
@@ -39,6 +41,7 @@ export const router = createRouter({
     { path: `/kanji/:chapter(\\d+)?/:part(s[1-9]|all)?/:mode(${KMODES.join('|')})?`, name: 'kanji', component: Empty },
     { path: `/katsuyo/:tab(${CONJ_TABS.slice(1).join('|')})?`, name: 'conj', component: Empty },
     { path: '/renshu', name: 'mix', component: Empty },
+    { path: '/shadowing/progress', name: 'shadowProg', component: Empty },
     { path: '/shadowing/:unit(\\d+)?/:section(\\d+)?', name: 'shadow', component: Empty },
     { path: '/:rest(.*)*', redirect: '/' }, // endereço desconhecido: início
   ],

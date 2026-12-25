@@ -6,6 +6,7 @@ import { BOOKS, bookOf } from '../books'
 import { KCHAPTERS, ALL_KANJI } from '../data/kanji'
 import { bookPath, kanjiPath, conjPath, shadowPath } from '../router'
 import { configured, user } from '../shadowing/store'
+import { goal, todayMin, goalMet } from '../shadowing/progress'
 import CardGrid from './CardGrid.vue'
 
 const emit = defineEmits(['open'])
@@ -19,7 +20,7 @@ const gram = computed(() => [
   { key: '/renshu', label: '練習', title: t('menu.mix'), sub: t('app.sub.mix') },
 ])
 const kanji = computed(() => [{ key: kanjiPath(), label: '漢字', title: 'hop! step! jump! 初級 I', sub: t('hub.chapters', { n: nChapters, k: ALL_KANJI.length }) }])
-const shadow = computed(() => [{ key: shadowPath(), label: '影読', title: 'シャドーイング 初中級', lang: 'ja', badge: user.value ? '' : '🔒', sub: t(user.value ? 'hub.shadowIn' : 'hub.shadowLocked') }])
+const shadow = computed(() => [{ key: shadowPath(), label: '影読', title: 'シャドーイング 初中級', lang: 'ja', badge: user.value ? '' : '🔒', sub: !user.value ? t('hub.shadowLocked') : goalMet.value ? '✓ ' + t('prog.goalDoneShort') : todayMin.value < 1 ? t('prog.notYet') : t('prog.left', { n: Math.ceil(goal.value.min - todayMin.value) }) }])
 
 // o guia descreve o livro 初級
 const { ready: READY, lessons: LESSONS } = bookOf('shokyu')

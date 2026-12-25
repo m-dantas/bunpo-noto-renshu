@@ -4,6 +4,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadSection, loadNotes, loadGuide, audioUrl } from '../shadowing/store'
+import { addPractice, bySec, goal, todayMin, goalMet, mastered, toggleMastered, secKey } from '../shadowing/progress'
 
 const props = defineProps({ unit: Number, section: Number, index: Object })
 const emit = defineEmits(['select'])
@@ -45,7 +46,7 @@ onMounted(async () => {
   if (props.index.guide) loadGuide().then(g => { guide.value = g }).catch(() => {})
   window.addEventListener('keydown', onKey)
 })
-onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })
+onBeforeUnmount(() => { stop(); clock(false); clearTimeout(toastT); window.removeEventListener('keydown', onKey) })
 
 // todas as falas da section numa lista só: k = posição na lista
 const flat = computed(() => (sec.value ? sec.value.items.flatMap((it, i) => it.lines.map((ln, j) => ({ ...ln, item: i, j }))) : []))
@@ -100,6 +101,7 @@ function step() {
 }
 function endOfLine() {
   const a = audio.value, ln = flat.value[queue[qi]], last = qi === queue.length - 1
+  addPractice(props.unit, props.section, { pass: 1 / flat.value.length, step: prefs.value.step }) // fala ouvida
   if (last && !prefs.value.loop) { stop(); return }
   qi = last ? 0 : qi + 1
   const next = queue[qi]
@@ -144,6 +146,26 @@ async function onAudioError() {
 }
 
 const openNote = ref(null)
+
+// ---------- progresso: tempo de treino (tocando ou na pausa para repetir, com a tela à vista) ----------
+let tick = 0, lastT = 0
+function clock(on) {
+  if (tick) { lap(); clearInterval(tick); tick = 0 }
+  if (on) { lastT = Date.now(); tick = setInterval(lap, 1000) }
+}
+function lap() {
+  const now = Date.now(), dt = Math.min(now - lastT, 3000) / 1000 // pausa longa do navegador não vira treino
+  lastT = now
+  if (document.visibilityState === 'visible') addPractice(props.unit, props.section, { sec: dt, step: prefs.value.step })
+}
+watch(playing, clock)
+const mine = computed(() => bySec.value[secKey(props.unit, props.section)] || { p: 0, st: 0 })
+const isMastered = computed(() => !!mastered.value[secKey(props.unit, props.section)])
+const nf = (x, d = 1) => x.toLocaleString(locale.value, { maximumFractionDigits: d })
+// meta do dia cumprida agora: comemora
+const toast = ref(false)
+let toastT = 0
+watch(goalMet, (v, old) => { if (v && !old) { toast.value = true; clearTimeout(toastT); toastT = setTimeout(() => { toast.value = false }, 6000) } })
 // fala atual sempre visível (ao tocar tudo, a tela acompanha)
 watch(cur, k => {
   if (k < 0 || queue.length < 2) return
@@ -161,6 +183,11 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 <template>
   <div class="player" :class="{ nofuri: !prefs.furi, nojp: !prefs.jp }">
     <h2 class="go" style="margin-top: 0">Unit {{ unit }} · section {{ section }} <small class="muted">{{ t('shadow.track', { n: String(track).padStart(2, '0') }) }}</small></h2>
+    <p class="mystat muted">
+      {{ t('prog.passesOf', { n: nf(mine.p), g: goal.passes }) }}<template v-if="mine.st"> · {{ t('shadow.step') }} {{ mine.st }}</template>
+      · {{ t('prog.todayOf', { n: nf(todayMin, 0), g: goal.min }) }}<template v-if="isMastered"> · <b class="ok">✓ {{ t('prog.mastered') }}</b></template>
+    </p>
+    <p v-if="toast" class="toast" role="status">🎉 {{ t('prog.goalDone', { g: goal.min }) }}</p>
     <p v-if="fail" class="bad">{{ t('shadow.loadFail') }}</p>
     <p v-else-if="!sec">{{ t('shadow.loading') }}</p>
 
@@ -224,6 +251,11 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
         </div>
       </details>
 
+      <div class="master">
+        <button type="button" :class="isMastered ? 'back' : ''" :aria-pressed="isMastered" @click="toggleMastered(unit, section)">{{ isMastered ? '✓ ' + t('prog.mastered') : t('prog.markMastered') }}</button>
+        <small class="muted">{{ t('prog.masterHint') }}</small>
+      </div>
+
       <div class="pager">
         <button v-if="prev" class="back" @click="emit('select', ...prev)">← {{ prev[0] === unit ? '' : 'Unit ' + prev[0] + ' · ' }}section {{ prev[1] }}</button><span v-else></span>
         <button v-if="next" class="back" @click="emit('select', ...next)">{{ next[0] === unit ? '' : 'Unit ' + next[0] + ' · ' }}section {{ next[1] }} →</button>
@@ -263,5 +295,9 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 :deep(.nref) { font-size: .65rem; padding: 0 5px; margin: 0 2px; border-radius: 999px; vertical-align: super; line-height: 1.3; background: var(--sheet); color: var(--accent); border: 1.5px solid var(--accent); }
 .note { background: var(--paper); border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px !important; font-size: .95rem; line-height: 1.6; cursor: default; }
 .notes p { margin: 10px 0; }
+.mystat { margin: -4px 0 12px; font-size: .92rem; }
+.mystat .ok { color: var(--ok); }
+.toast { position: sticky; top: calc(var(--bar-h) + 6px); z-index: 6; background: var(--ok); color: var(--sheet); border-radius: 12px; padding: 10px 14px; font-weight: 700; text-align: center; }
+.master { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 18px 0 4px; }
 .notes .ex .jp { font-size: 1.2rem; }
 </style>

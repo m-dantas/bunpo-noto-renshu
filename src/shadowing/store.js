@@ -27,7 +27,7 @@ export const index = shallowRef(null)  // lista de units e sections (index.json)
 export const indexFail = ref(false)
 
 let client = null
-async function sb() {
+export async function sb() { // cliente do Supabase (o progresso também usa)
   if (!client) {
     const { createClient } = await import('@supabase/supabase-js')
     client = createClient(SB_URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } })
@@ -48,6 +48,7 @@ export function start() {
     user.value = data.session?.user || null
     started.value = true
     if (user.value) await loadIndex()
+    onStart.forEach(f => f())
   })())
 }
 
@@ -55,7 +56,10 @@ export async function login(email, password) {
   const { error } = await (await sb()).auth.signInWithPassword({ email, password })
   if (error) throw error
   await loadIndex()
+  onStart.forEach(f => f())
 }
+const onStart = [] // quem quer saber que a sessão está pronta (o progresso sincroniza aqui)
+export const whenReady = f => onStart.push(f)
 
 export async function logout() {
   await (await sb()).auth.signOut()
