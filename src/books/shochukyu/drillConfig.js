@@ -4,7 +4,7 @@
 export const GEN = {}
 
 export const CONF = {
-  1: [{ blank: 1 }, { conj: "pot", blank: 1 }, { conj: "potnaru", blank: 1 }],
-  2: [{ conj: "temiru", blank: 1 }, { conj: "stem", blank: 1 }, { blank: 1 }],
-  3: [{ conj: ["vol", "tsumori"], blank: 1 }, { conj: ["tameni", "nakereba"], blank: 1 }, { conj: "tara", blank: 1 }],
+  1: [{ conj: "pot", blank: 1 }, { conj: "potnaru", blank: 1 }],
+  2: [{ conj: ["temiru", "stem"], blank: 1 }, { blank: 1 }],
+  3: [{ conj: ["tara", "vol", "tsumori"], blank: 1 }, { conj: ["tameni", "nakereba"], blank: 1 }],
 }

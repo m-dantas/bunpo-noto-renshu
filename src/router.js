@@ -54,7 +54,7 @@ router.beforeEach(to => {
     const b = bookBySlug(to.params.book)
     if (!lesson) return part || mode ? bookPath(b.id) : true
     if (!b.ready.includes(+lesson)) return bookPath(b.id)
-    if (part && part !== 'all' && partOf(part) > 2) return bookPath(b.id, +lesson) // 3 partes por lição
+    if (part && part !== 'all' && partOf(part) >= b.parts) return bookPath(b.id, +lesson)
   }
   if (to.name === 'kanji') {
     if (!chapter) return part || mode ? kanjiPath() : true

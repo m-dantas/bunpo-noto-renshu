@@ -1,4 +1,4 @@
-// O que cada parte treina em "Treinar a gramática" (3 partes por lição)
+// O que cada parte treina em "Treinar a gramática" (3 partes por lição, como no caderno)
 // conj: tipo de conjugação (texto) ou lista de tipos; blank: completar a lacuna (blanks.js)
 // Uma lição sem nenhum conj só tem lacunas. Os tipos dependem do gerador da lição (GEN, abaixo):
 //   teLink: 'v' (verbo em ています) | 'a' (adjetivo em くて/で)

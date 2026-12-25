@@ -82,8 +82,8 @@ A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e exp
 O menu lateral tem um seletor de livros (**文法** e **漢字**):
 
 - **わたしの文法ノート** (gramática): dois livros, escolhidos no seletor **A1–A2 / A2–B1** acima da lista de lições.
-  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com 3 partes, lacunas e criação de frases; o A2–B1 (初中級) tem as lições 1 a 3 (os 15 títulos já aparecem no menu, as que faltam ficam desativadas).
-  No 初中級, as partes de cada lição agrupam os 学習項目 do sumário do livro; explicações e exemplos são escritos para este app.
+  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com lacunas e criação de frases; o A2–B1 (初中級) tem as lições 1 a 3 (os 15 títulos já aparecem no menu, as que faltam ficam desativadas).
+  No 初中級, cada lição tem as 2 partes do livro (as スモールトピック, como 1.1 e 1.2), com a gramática que a ポイント一覧 do livro atribui a cada uma; explicações e exemplos são escritos para este app.
 - **漢字 hop! step! jump! 初級I** (kanji): capítulos 0 a 9 do sumário do livro, todos prontos (116 kanji), cada um com
   3 seções (`ch0` a `ch9` em `src/data/kanji.js`). As seções dos capítulos 1 a 9 são um agrupamento próprio do app.
 
@@ -102,9 +102,9 @@ escolhido no topo da configuração.
 
 ## Partes de cada lição
 
-Cada lição tem **3 partes**, como no livro (abas na página da lição). Ao escolher uma parte, os dois treinos praticam só ela. Os nomes das partes são um agrupamento próprio do app. Os arquivos abaixo existem em cada pasta de livro (`src/books/<livro>/`):
+Cada lição é dividida em partes, como no livro: **3** no A1–A2 (títulos do caderno) e **2** no A2–B1 (as スモールトピック). O número fica em `parts`, no registro `src/books/index.js` (a rota usa para recusar partes que não existem). As partes aparecem em abas na página da lição; ao escolher uma, os treinos praticam só ela. Os arquivos abaixo existem em cada pasta de livro (`src/books/<livro>/`):
 
-- `grammar.js`: resumo de gramática, 3 partes por lição.
+- `grammar.js`: resumo de gramática, uma entrada por parte.
 - `sentences.js`: cada frase tem `t` (índice da parte, de 0 a 2).
 - `blanks.js`: exercícios de completar a lacuna, `[parte, frase com ＿, alternativas, resposta, tradução, explicação]`.
 - `cues.js`: exercícios "Palavras-chave → frase" (`[parte, palavras, frase em blocos separados por /, tradução]`, com furigana `漢字《かんじ》`).
@@ -120,7 +120,7 @@ Nenhum componente conhece números de lição: o que muda de lição para liçã
 Tudo dentro da pasta do livro (`src/books/<livro>/`), no mesmo formato nos dois livros.
 
 1. `lessons.js`: o título da lição em `LESSONS` e o número em `READY`.
-2. `grammar.js`: a lição com 3 partes.
+2. `grammar.js`: a lição com o número de partes do livro (`parts`).
 3. `sentences.js`, `blanks.js` e `drillConfig.js`: frases (`c` = blocos `[kanji, leitura]`), lacunas e configuração por parte. Opcionais: `cues.js` e `numbers.js`.
 4. Traduções: os textos em português do conteúdo, em `src/i18n/content/<idioma>/<livro>/`.
 5. Se a lição precisar de um treino de conjugação próprio, crie o gerador em `src/utils/questions.js` (registre em `GENS`),
