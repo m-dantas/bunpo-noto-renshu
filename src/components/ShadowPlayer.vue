@@ -4,7 +4,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadSection, loadNotes, loadGuide, audioUrl } from '../shadowing/store'
-import { addPractice, bySec, goal, todayMin, goalMet, mastered, toggleMastered, secKey } from '../shadowing/progress'
+import { addPractice, bySec, goal, todayMin, goalMet, mastered, toggleMastered, secKey, finishPass, trailFor, stepDone, nextStep, dots, REQ, RATED, stepOk } from '../shadowing/progress'
 
 const props = defineProps({ unit: Number, section: Number, index: Object })
 const emit = defineEmits(['select'])
@@ -33,6 +33,7 @@ const PRESETS = {
 }
 const guide = ref(null)
 const setStep = n => { prefs.value = { ...prefs.value, ...(prefs.value.step === n ? {} : PRESETS[n]), step: prefs.value.step === n ? 0 : n } }
+const goStep = n => { prefs.value = { ...prefs.value, ...PRESETS[n], step: n } } // escolhe o passo (sem desmarcar)
 const curStep = computed(() => guide.value?.steps.find(s => s.n === prefs.value.step)) // passo escolhido (texto)
 
 // ---------- conteúdo ----------
@@ -41,6 +42,7 @@ onMounted(async () => {
     const [s, url] = await Promise.all([loadSection(props.unit, props.section), audioUrl(track.value)])
     sec.value = s
     src.value = url
+    goStep(nextStep(tl.value) || 5) // abre no próximo passo pendente da trilha (completa: passo 5, para revisar)
   } catch (e) { fail.value = true }
   if (meta.value.notes) loadNotes(props.unit).then(n => { notes.value = n }).catch(() => {})
   if (props.index.guide) loadGuide().then(g => { guide.value = g }).catch(() => {})
@@ -102,6 +104,7 @@ function step() {
 function endOfLine() {
   const a = audio.value, ln = flat.value[queue[qi]], last = qi === queue.length - 1
   addPractice(props.unit, props.section, { pass: 1 / flat.value.length, step: prefs.value.step }) // fala ouvida
+  heardLine(queue[qi])
   if (last && !prefs.value.loop) { stop(); return }
   qi = last ? 0 : qi + 1
   const next = queue[qi]
@@ -160,6 +163,40 @@ function lap() {
 }
 watch(playing, clock)
 const mine = computed(() => bySec.value[secKey(props.unit, props.section)] || { p: 0, st: 0 })
+
+// ---------- trilha: passada completa no passo escolhido (todas as falas ouvidas com os controles do passo) ----------
+const tl = computed(() => trailFor(props.unit, props.section)) // trilha desta section
+const mismatch = computed(() => prefs.value.step > 0 && !stepOk(prefs.value.step, prefs.value))
+let heard = new Set()
+watch(() => prefs.value.step, () => { heard = new Set() })
+function heardLine(k) {
+  const n = prefs.value.step
+  if (!n || mismatch.value) return
+  heard.add(k)
+  if (heard.size < flat.value.length) return
+  heard = new Set()
+  if (RATED(n)) { rating.value = { n }; hardSel.value = [] } // pede a autoavaliação
+  else report(n, finishPass(props.unit, props.section, n))
+}
+const rating = ref(null)  // { n }: painel "Como foi?" aberto
+const hardSel = ref([])   // diálogos marcados como difíceis no painel
+const msg = ref(null)     // resultado: { n, done, reopened }
+const toggleHard = n => { hardSel.value = hardSel.value.includes(n) ? hardSel.value.filter(x => x !== n) : [...hardSel.value, n] }
+function rate(r) {
+  const n = rating.value.n
+  rating.value = null
+  report(n, finishPass(props.unit, props.section, n, r, hardSel.value.length ? hardSel.value : null))
+}
+function report(n, res) { msg.value = { n, ...res } }
+const nextAfter = computed(() => (msg.value?.done ? nextStep(tl.value) : 0))
+// treinar só os diálogos difíceis, em repetição
+function playHard() {
+  const list = sec.value.items.flatMap((it, i) => (tl.value.hard.includes(it.n) ? ks(i) : []))
+  if (!list.length) return
+  prefs.value.loop = true
+  msg.value = null
+  playQueue(list)
+}
 const isMastered = computed(() => !!mastered.value[secKey(props.unit, props.section)])
 const nf = (x, d = 1) => x.toLocaleString(locale.value, { maximumFractionDigits: d })
 // meta do dia cumprida agora: comemora
@@ -184,7 +221,7 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
   <div class="player" :class="{ nofuri: !prefs.furi, nojp: !prefs.jp }">
     <h2 class="go" style="margin-top: 0">Unit {{ unit }} · section {{ section }} <small class="muted">{{ t('shadow.track', { n: String(track).padStart(2, '0') }) }}</small></h2>
     <p class="mystat muted">
-      {{ t('prog.passesOf', { n: nf(mine.p), g: goal.passes }) }}<template v-if="mine.st"> · {{ t('shadow.step') }} {{ mine.st }}</template>
+      {{ t('prog.passesN', { n: nf(mine.p) }) }} · {{ t('trail.name') }} <span class="dots" :aria-label="t('trail.dotsLabel')">{{ dots(tl) }}</span>
       · {{ t('prog.todayOf', { n: nf(todayMin, 0), g: goal.min }) }}<template v-if="isMastered"> · <b class="ok">✓ {{ t('prog.mastered') }}</b></template>
     </p>
     <p v-if="toast" class="toast" role="status">🎉 {{ t('prog.goalDone', { g: goal.min }) }}</p>
@@ -199,7 +236,8 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
       <div class="ctrl">
         <div v-if="guide" class="row0" role="group" :aria-label="t('shadow.step')">
           <span class="muted">{{ t('shadow.step') }}</span>
-          <button v-for="s in guide.steps" :key="s.n" type="button" :class="{ on: prefs.step === s.n }" :aria-pressed="prefs.step === s.n" :title="s.title" @click="setStep(s.n)">{{ s.n }}</button>
+          <button v-for="s in guide.steps" :key="s.n" type="button" :class="{ on: prefs.step === s.n, done: stepDone(tl, s.n) }" :aria-pressed="prefs.step === s.n"
+            :title="s.title + ' · ' + t('trail.req', { c: tl.c[s.n - 1], r: REQ[s.n - 1] })" @click="setStep(s.n)">{{ s.n }}<small>{{ stepDone(tl, s.n) ? '✓' : tl.c[s.n - 1] + '/' + REQ[s.n - 1] }}</small></button>
         </div>
         <div class="row1">
           <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}</button>
@@ -216,13 +254,19 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
           <label><input v-model="prefs.tr" type="checkbox"> {{ t('shadow.tr') }}</label>
         </div>
       </div>
-      <p v-if="curStep" class="stepnote"><b>{{ t('shadow.step') }} {{ curStep.n }} · {{ curStep.title }}</b><span v-if="curStep.method" class="muted"> ({{ curStep.method }})</span><br>{{ curStep.text }} <span class="app">{{ curStep.app }}</span></p>
+      <p v-if="curStep" class="stepnote"><b>{{ t('shadow.step') }} {{ curStep.n }} · {{ curStep.title }}</b><span v-if="curStep.method" class="muted"> ({{ curStep.method }})</span><br>{{ curStep.text }} <span class="app">{{ curStep.app }}</span>
+        <br><span v-if="mismatch" class="warn">⚠ {{ t('trail.noCount', { n: curStep.n }) }}</span>
+        <span v-else class="muted">{{ stepDone(tl, curStep.n) ? '✓ ' + t('trail.stepDone') : t(RATED(curStep.n) ? 'trail.howCountRated' : 'trail.howCount', { c: tl.c[curStep.n - 1], r: REQ[curStep.n - 1] }) }}</span></p>
       <p v-else class="hint">{{ t('shadow.howTo') }}</p>
 
-      <article v-for="(it, i) in sec.items" :key="i" class="topic dlg">
+      <p v-if="tl.hard.length" class="hardbar">⚠ {{ t('trail.hardList', { list: tl.hard.join(', ') }) }}
+        <button type="button" class="back" @click="playHard">▶ {{ t('trail.playHard') }}</button></p>
+
+      <article v-for="(it, i) in sec.items" :key="i" class="topic dlg" :class="{ hard: tl.hard.includes(it.n) }">
         <div class="dh">
           <button type="button" class="num" :title="t('shadow.playItem', { n: it.n })" :aria-label="t('shadow.playItem', { n: it.n })" @click="playQueue(ks(i))">▶ {{ it.n }}</button>
           <span v-if="it.style" class="tag" :title="t('shadow.style.' + STYLE[it.style])">{{ it.style }} · {{ t('shadow.style.' + STYLE[it.style]) }}</span>
+          <span v-if="tl.hard.includes(it.n)" class="tag hardtag">⚠ {{ t('trail.hard') }}</span>
         </div>
         <p v-if="it.scene" class="scene"><span lang="ja" class="jp" v-html="'（' + jpHtml(it.scene.jp) + '）'"></span> <span v-if="prefs.tr">{{ tr(it.scene) }}</span></p>
         <div v-for="(ln, j) in it.lines" :key="j" class="ln" :class="{ on: cur === startOf[i] + j }" :data-k="startOf[i] + j" @click="clickLine($event, startOf[i] + j)">
@@ -250,6 +294,29 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
           <p class="tr">{{ x.pt }}</p>
         </div>
       </details>
+
+      <div v-if="rating" class="panel" role="dialog" :aria-label="t('trail.howWas')">
+        <p><b>{{ t('trail.passDone', { n: rating.n }) }}</b> {{ t('trail.howWas') }}</p>
+        <div class="rates">
+          <button type="button" class="back" @click="rate('stuck')">😣 {{ t('trail.stuck') }}</button>
+          <button type="button" class="back" @click="rate('almost')">🙂 {{ t('trail.almost') }}</button>
+          <button type="button" @click="rate('ok')">😎 {{ t('trail.ok') }}</button>
+        </div>
+        <p class="muted small">{{ t('trail.whichHard') }}</p>
+        <div class="chips">
+          <button v-for="it in sec.items" :key="it.n" type="button" class="chip" :class="{ on: hardSel.includes(it.n) }" :aria-pressed="hardSel.includes(it.n)" @click="toggleHard(it.n)">{{ it.n }}</button>
+        </div>
+      </div>
+      <div v-else-if="msg" class="panel" role="status">
+        <p v-if="msg.reopened"><b>{{ t('trail.reopened', { n: msg.n }) }}</b></p>
+        <p v-else-if="msg.done"><b>🎉 {{ t('trail.done', { n: msg.n }) }}</b> <span v-if="!nextAfter">{{ t('trail.allDone') }}</span></p>
+        <p v-else>{{ t('trail.counted', { n: msg.n, c: tl.c[msg.n - 1], r: REQ[msg.n - 1] }) }}</p>
+        <div class="rates">
+          <button v-if="nextAfter" type="button" @click="goStep(nextAfter); msg = null">{{ t('trail.goNext', { n: nextAfter }) }} →</button>
+          <button v-if="tl.hard.length" type="button" class="back" @click="playHard">▶ {{ t('trail.playHard') }}</button>
+          <button type="button" class="back" @click="msg = null">{{ t('trail.close') }}</button>
+        </div>
+      </div>
 
       <div class="master">
         <button type="button" :class="isMastered ? 'back' : ''" :aria-pressed="isMastered" @click="toggleMastered(unit, section)">{{ isMastered ? '✓ ' + t('prog.mastered') : t('prog.markMastered') }}</button>
@@ -296,6 +363,20 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 .note { background: var(--paper); border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px !important; font-size: .95rem; line-height: 1.6; cursor: default; }
 .notes p { margin: 10px 0; }
 .mystat { margin: -4px 0 12px; font-size: .92rem; }
+.dots { letter-spacing: 2px; color: var(--accent); }
+.row0 button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.row0 button small { font-size: .68rem; opacity: .85; }
+.row0 button.done:not(.on) { border-color: var(--ok); color: var(--ok); }
+.warn { color: var(--bad); }
+.hardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.dlg.hard { border-left: 4px solid var(--bad); }
+.hardtag { color: var(--bad); border-color: var(--bad); }
+.panel { position: sticky; bottom: 10px; z-index: 6; background: var(--sheet); border: 2px solid var(--accent); border-radius: 14px; padding: 10px 14px; margin: 14px 0; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
+.panel p { margin: 4px 0; }
+.rates, .chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0; }
+.chip { min-width: 2.4rem; padding: 3px 10px; background: var(--sheet); color: var(--ink); border-color: var(--line); font-weight: 400; }
+.chip.on { background: var(--bad); border-color: var(--bad); color: var(--sheet); font-weight: 700; }
+.small { font-size: .88rem; }
 .mystat .ok { color: var(--ok); }
 .toast { position: sticky; top: calc(var(--bar-h) + 6px); z-index: 6; background: var(--ok); color: var(--sheet); border-radius: 12px; padding: 10px 14px; font-weight: 700; text-align: center; }
 .master { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 18px 0 4px; }

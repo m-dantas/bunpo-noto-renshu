@@ -27,6 +27,8 @@ Abra o endereço do `preview` e, no Chrome/Edge, use o ícone de instalar na bar
 - Nome, cores e ícones: `manifest` em `vite.config.js` e a pasta `public/`.
 - Seu progresso (recorde de sequência) fica no `localStorage` do aparelho.
 
+Ideias para depois: [BACKLOG.md](BACKLOG.md).
+
 ## Estrutura
 
 ```
@@ -103,8 +105,12 @@ Textos (JSON) e áudios (MP3) ficam num bucket **privado** do Supabase (`shadowi
   notas e o seletor **Passo 1–5** (o método do livro), que ajusta os controles.
 - Progresso (`src/shadowing/progress.js`, tela `#/shadowing/progress`): o player registra sozinho o tempo de treino
   (tocando ou na pausa para repetir) e as **passadas** (tocar uma section inteira = 1; cada fala ouvida vale
-  1/nº de falas). Meta diária em minutos (padrão 10, como o livro) e passadas para considerar uma section treinada
-  (padrão 10), sequência de dias, calendário de 12 semanas, sugestão do dia e o botão "dominada". Grava no aparelho
+  1/nº de falas). Meta diária em minutos (padrão 10, como o livro), sequência de dias, calendário de 12 semanas e sugestão do dia.
+- Trilha dos 5 passos: cada section pede 1 · 2 · 2 · 3 · 2 passadas nos passos 1 a 5 (`REQ`). A passada só conta para o
+  passo se os controles batem com ele (`stepOk`: o passo 5, por exemplo, exige o japonês escondido e 1×). Nos passos 3 a 5,
+  ao fim da passada o app pergunta "Travei / Quase / Consegui" e só "Consegui" conta; "Travei" num passo concluído o reabre.
+  Os diálogos em que você travou ficam marcados como difíceis (destaque e "Treinar só os difíceis"). Os 5 passos completos
+  deixam a section dominada (também dá para marcar à mão). A trilha fica em `shadow_state` (sem tabela nova). Grava no aparelho
   e sincroniza com o Supabase (tabelas de `scripts/shadowing/progress.sql`, cada linha só do dono); sem as tabelas,
   fica só no aparelho. O início e a lista de sections mostram o aviso do dia ("Você ainda não treinou hoje").
 - Ferramentas (`scripts/shadowing/shadowing.py`, rodam na pasta privada de dados, fora do repositório):

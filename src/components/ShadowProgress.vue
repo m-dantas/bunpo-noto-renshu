@@ -3,7 +3,7 @@
 // Dados em src/shadowing/progress.js (aparelho + Supabase).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { goal, setGoal, todayMin, goalMet, streak, best, days, bySec, mastered, secKey, dayKey, syncState, suggest } from '../shadowing/progress'
+import { goal, setGoal, todayMin, goalMet, streak, best, days, bySec, mastered, secKey, dayKey, syncState, suggest, trail, dots, nextStep, REQ } from '../shadowing/progress'
 
 const props = defineProps({ index: Object })
 const emit = defineEmits(['select'])
@@ -15,11 +15,11 @@ const sug = computed(() => suggest(order.value))
 const pct = computed(() => Math.min(100, (todayMin.value / goal.value.min) * 100))
 
 // meta (o campo só grava números válidos)
-const gMin = ref(goal.value.min), gPass = ref(goal.value.passes)
+const gMin = ref(goal.value.min)
 const saveGoal = () => {
-  const min = Math.round(+gMin.value), passes = Math.round(+gPass.value)
-  if (min >= 1 && min <= 240 && passes >= 1 && passes <= 100) setGoal({ min, passes })
-  gMin.value = goal.value.min; gPass.value = goal.value.passes
+  const min = Math.round(+gMin.value)
+  if (min >= 1 && min <= 240) setGoal({ min })
+  gMin.value = goal.value.min
 }
 
 // calendário: 12 semanas, colunas = semanas (domingo em cima), hoje na última coluna
@@ -47,10 +47,10 @@ const daysMet = computed(() => cal.value.flat().filter(c => c.lv === 3).length)
 // por unit e section
 const units = computed(() => props.index.units.map(u => {
   const secs = u.sections.map(s => {
-    const k = secKey(u.unit, s.section), x = bySec.value[k]
-    return { s: s.section, preview: s.preview, p: x?.p || 0, st: x?.st || 0, last: x?.last || '', m: !!mastered.value[k] }
+    const k = secKey(u.unit, s.section), x = bySec.value[k], tr = trail.value[k] || { c: [0, 0, 0, 0, 0], hard: [] }
+    return { s: s.section, preview: s.preview, p: x?.p || 0, last: x?.last || '', m: !!mastered.value[k], dots: dots(tr), next: nextStep(tr), hard: tr.hard }
   })
-  return { unit: u.unit, secs, done: secs.filter(x => x.m || x.p >= goal.value.passes).length, mast: secs.filter(x => x.m).length, started: secs.filter(x => x.p > 0).length }
+  return { unit: u.unit, secs, mast: secs.filter(x => x.m).length, started: secs.filter(x => x.p > 0 || x.dots !== '○○○○○').length }
 }))
 const ago = d => {
   if (!d) return '—'
@@ -73,7 +73,7 @@ const ago = d => {
     </div>
 
     <p v-if="sug" class="sug">
-      <b>{{ t('prog.sug.' + sug.kind) }}:</b> Unit {{ sug.at[0] }} · section {{ sug.at[1] }}
+      <b>{{ t('prog.sug.' + sug.kind) }}:</b> Unit {{ sug.at[0] }} · section {{ sug.at[1] }}<template v-if="sug.step"> · {{ t('shadow.step') }} {{ sug.step }}</template><template v-if="sug.hard.length"> · {{ t('trail.hardShort', { list: sug.hard.join(', ') }) }}</template>
       <button type="button" class="linkbtn" @click="emit('select', ...sug.at)">{{ t('prog.open') }} →</button>
     </p>
 
@@ -93,20 +93,20 @@ const ago = d => {
 
     <!-- sections -->
     <h2 class="go">{{ t('prog.sections') }}</h2>
-    <p class="muted">{{ t('prog.sectionsLead', { g: goal.passes }) }}</p>
+    <p class="muted">{{ t('trail.lead', { r: REQ.join(' · ') }) }}</p>
     <details v-for="u in units" :key="u.unit" class="unit" :open="u.started > 0">
       <summary>
         <b>Unit {{ u.unit }}</b>
-        <span class="ubar" aria-hidden="true"><i :style="{ width: (u.done / u.secs.length) * 100 + '%' }"></i></span>
-        <span class="muted">{{ t('prog.unitSum', { d: u.done, n: u.secs.length, m: u.mast }) }}</span>
+        <span class="ubar" aria-hidden="true"><i :style="{ width: (u.mast / u.secs.length) * 100 + '%' }"></i></span>
+        <span class="muted">{{ t('trail.unitSum', { m: u.mast, n: u.secs.length, s: u.started }) }}</span>
       </summary>
       <table>
-        <thead><tr><th>section</th><th>{{ t('prog.colPasses') }}</th><th>{{ t('shadow.step') }}</th><th>{{ t('prog.colLast') }}</th><th></th></tr></thead>
+        <thead><tr><th>section</th><th>{{ t('trail.name') }}</th><th>{{ t('prog.colPasses') }}</th><th>{{ t('prog.colLast') }}</th><th></th></tr></thead>
         <tbody>
           <tr v-for="x in u.secs" :key="x.s" :class="{ dim: !x.p && !x.m }" @click="emit('select', u.unit, x.s)">
             <td><button type="button" class="linkbtn">{{ x.s }}</button> <span class="pv" lang="ja">{{ x.preview }}</span></td>
-            <td>{{ nf(x.p) }} / {{ goal.passes }}</td>
-            <td>{{ x.st || '—' }}</td>
+            <td><span class="dots" :title="x.next ? t('trail.nextIs', { n: x.next }) : t('prog.mastered')">{{ x.dots }}</span><span v-if="x.hard.length" class="hard" :title="t('trail.hardShort', { list: x.hard.join(', ') })"> ⚠</span></td>
+            <td>{{ nf(x.p) }}</td>
             <td>{{ ago(x.last) }}</td>
             <td><b v-if="x.m" class="ok" :title="t('prog.mastered')">✓</b></td>
           </tr>
@@ -118,7 +118,6 @@ const ago = d => {
     <h2 class="go">{{ t('prog.goalTitle') }}</h2>
     <form class="goal" @submit.prevent="saveGoal">
       <label>{{ t('prog.goalMin') }} <input v-model="gMin" type="number" min="1" max="240" inputmode="numeric" @change="saveGoal"> min</label>
-      <label>{{ t('prog.goalPasses') }} <input v-model="gPass" type="number" min="1" max="100" inputmode="numeric" @change="saveGoal"></label>
     </form>
     <p class="muted small">{{ t('prog.passHelp') }}</p>
     <p class="muted small">{{ t('prog.sync.' + syncState) }}</p>
@@ -156,6 +155,8 @@ tr:hover td { background: var(--chip); }
 .dim td { color: var(--muted); }
 .pv { color: var(--muted); font-size: .85rem; display: inline-block; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .ok { color: var(--ok); }
+.dots { letter-spacing: 2px; color: var(--accent); }
+.hard { color: var(--bad); }
 .goal { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .goal input { width: 5em; font: inherit; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .small { font-size: .88rem; }

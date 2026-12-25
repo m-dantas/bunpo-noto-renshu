@@ -8,7 +8,7 @@ import ShadowPlayer from './ShadowPlayer.vue'
 import CardGrid from './CardGrid.vue'
 import ShadowGuide from './ShadowGuide.vue'
 import ShadowProgress from './ShadowProgress.vue'
-import { goal, todayMin, goalMet, streak, bySec, mastered, secKey, suggest } from '../shadowing/progress'
+import { goal, todayMin, goalMet, streak, mastered, secKey, suggest, trail, dots } from '../shadowing/progress'
 
 const props = defineProps({ unit: Number, section: Number, progress: Boolean })
 const emit = defineEmits(['select', 'progress'])
@@ -33,11 +33,11 @@ const GSEEN = 'shadow.guideSeen'
 const guideOpen = ref((() => { try { return !localStorage.getItem(GSEEN) } catch (e) { return true } })())
 const onGuide = e => { guideOpen.value = e.target.open; try { localStorage.setItem(GSEEN, '1') } catch (err) { /* sem storage */ } }
 // sections de uma unit no padrão de cartões do app
-// (com o progresso: passadas e ✓ quando dominada)
+// (com o progresso: a trilha dos 5 passos ●●◐○○ e ✓ quando dominada)
 const cards = u => u.sections.map(s => {
-  const k = secKey(u.unit, s.section), p = bySec.value[k]?.p || 0
+  const k = secKey(u.unit, s.section), tr = trail.value[k], d = tr ? dots(tr) : ''
   return { key: s.section, label: `section ${s.section}`, title: s.preview, lang: 'ja', badge: mastered.value[k] ? '✓' : '',
-    sub: t('shadow.track', { n: String(s.track).padStart(2, '0') }) + ' · ' + t('shadow.dialogs', { n: s.items }) + (p ? ' · ' + t('prog.passesShort', { n: nf(p), g: goal.value.passes }) : '') }
+    sub: t('shadow.track', { n: String(s.track).padStart(2, '0') }) + ' · ' + t('shadow.dialogs', { n: s.items }) + (d && d !== '○○○○○' ? ' · ' + d : '') }
 })
 const order = computed(() => (index.value ? index.value.units.flatMap(u => u.sections.map(s => [u.unit, s.section])) : []))
 const sug = computed(() => suggest(order.value))
@@ -85,7 +85,7 @@ const found = computed(() => {
             <b v-else>{{ t('prog.left', { n: nf(goal.min - todayMin, 0) }) }}</b>
             <span class="muted"> · {{ t('prog.todayOf', { n: nf(todayMin, 0), g: goal.min }) }}<template v-if="streak"> · 🔥 {{ t('prog.streakN', { n: streak }) }}</template></span>
           </p>
-          <p v-if="sug" class="dl">{{ t('prog.sug.' + sug.kind) }}: <button type="button" class="linkbtn" @click="emit('select', ...sug.at)">Unit {{ sug.at[0] }} · section {{ sug.at[1] }}</button></p>
+          <p v-if="sug" class="dl">{{ t('prog.sug.' + sug.kind) }}: <button type="button" class="linkbtn" @click="emit('select', ...sug.at)">Unit {{ sug.at[0] }} · section {{ sug.at[1] }}</button><template v-if="sug.step"> · {{ t('shadow.step') }} {{ sug.step }}</template><template v-if="sug.hard.length"> · {{ t('trail.hardShort', { list: sug.hard.join(', ') }) }}</template></p>
           <button type="button" class="back" @click="emit('progress')">{{ t('prog.see') }} →</button>
         </div>
         <p class="lead">{{ t('shadow.choose') }}</p>

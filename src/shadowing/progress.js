@@ -4,11 +4,22 @@
 //
 // Passada = tocar uma section inteira uma vez. Cada fala ouvida vale 1/(nº de falas da section),
 // então repetir só um diálogo também conta, aos pouquinhos.
+//
+// Trilha (os 5 passos do livro): cada section tem uma meta de passadas por passo (REQ). Uma passada só vale
+// para o passo se os controles batem com ele (stepOk). Nos passos em que se fala (3 a 5), só vale a passada
+// que você avalia como "Consegui"; "Travei" num passo já concluído reabre o passo. Com os 5 concluídos,
+// a section fica dominada. Os diálogos em que você travou ficam marcados como difíceis.
 import { reactive, shallowRef, ref, computed, watch } from 'vue'
 import { configured, user, sb, whenReady } from './store'
 
 const KEY = 'shadow.progress'
-export const DEFAULT_GOAL = { min: 10, passes: 10 } // 10 min por dia (o livro) · 10 passadas para treinar uma section
+export const DEFAULT_GOAL = { min: 10 } // 10 min por dia (o livro)
+export const REQ = [1, 2, 2, 3, 2]        // passadas para concluir os passos 1 a 5 (10 no total)
+export const RATED = n => n >= 3          // passos em que você fala: a passada pede autoavaliação
+// os controles combinam com o passo? (2 e 4 são iguais na tela: a diferença é falar baixinho ou em voz alta)
+export function stepOk(n, p) {
+  return n === 1 ? p.jp && p.tr : n === 2 || n === 4 ? p.jp && !p.tr : n === 3 ? !p.jp : n === 5 ? !p.jp && p.rate >= 1 : false
+}
 
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const dayKey = today
@@ -19,7 +30,7 @@ function load() {
     const v = JSON.parse(localStorage.getItem(KEY))
     if (v && v.log) return v
   } catch (e) { /* vazio ou corrompido: começa do zero */ }
-  return { device: Math.random().toString(36).slice(2, 10), log: {}, dirty: [], state: { goal: { ...DEFAULT_GOAL }, mastered: {}, updated: 0 }, stateDirty: false }
+  return { device: Math.random().toString(36).slice(2, 10), log: {}, dirty: [], state: { goal: { ...DEFAULT_GOAL }, mastered: {}, trail: {}, updated: 0 }, stateDirty: false }
 }
 // log[dia][section] = { s: segundos, p: passadas, st: maior passo } (só deste aparelho)
 const P = reactive(load())
@@ -54,6 +65,29 @@ export function toggleMastered(u, s) {
   else P.state.mastered[k] = today()
   touchState()
 }
+// ---------- trilha ----------
+const trailOf = k => (P.state.trail ||= {})[k] ||= { c: [0, 0, 0, 0, 0], hard: [] }
+// passada completa no passo n. rating: null (passos 1 e 2) | 'stuck' | 'almost' | 'ok'. hard: diálogos em que travou.
+// Devolve { done: o passo acabou de ser concluído, reopened: um passo concluído voltou a pendente }.
+export function finishPass(u, s, n, rating = null, hard = null) {
+  const k = secKey(u, s), tr = trailOf(k), i = n - 1, was = tr.c[i] >= REQ[i]
+  let reopened = false
+  if (!RATED(n) || rating === 'ok') tr.c[i] = Math.min(REQ[i], tr.c[i] + 1)
+  else if (rating === 'stuck' && was) { tr.c[i] = 0; reopened = true }
+  if (hard) tr.hard = hard.slice().sort((a, b) => a - b)
+  else if (rating === 'ok') tr.hard = []
+  if (tr.c.every((c, j) => c >= REQ[j])) { if (!P.state.mastered[k]) P.state.mastered[k] = today() }
+  else if (reopened) delete P.state.mastered[k]
+  touchState()
+  return { done: !was && tr.c[i] >= REQ[i], reopened }
+}
+export const trail = computed(() => P.state.trail || {})
+export const trailFor = (u, s) => trail.value[secKey(u, s)] || { c: [0, 0, 0, 0, 0], hard: [] }
+export const stepDone = (tr, n) => tr.c[n - 1] >= REQ[n - 1]
+export const nextStep = tr => { const i = tr.c.findIndex((c, j) => c < REQ[j]); return i < 0 ? 0 : i + 1 } // 0 = trilha completa
+// ●●◐○○: concluído, começado, não começado
+export const dots = tr => tr.c.map((c, j) => (c >= REQ[j] ? '●' : c > 0 ? '◐' : '○')).join('')
+
 function touchState() { P.state.updated = Date.now(); P.stateDirty = true; persist(); scheduleSync() }
 
 // ---------- sincronizar (Supabase) ----------
@@ -99,7 +133,7 @@ export async function pull() {
     remote.value = log.data
     const r = st.data
     if (r && new Date(r.updated_at).getTime() > P.state.updated && !P.stateDirty) {
-      P.state = { goal: { ...DEFAULT_GOAL, ...r.data.goal }, mastered: r.data.mastered || {}, updated: new Date(r.updated_at).getTime() }
+      P.state = { goal: { ...DEFAULT_GOAL, ...r.data.goal }, mastered: r.data.mastered || {}, trail: r.data.trail || {}, updated: new Date(r.updated_at).getTime() }
       persist()
     }
     syncState.value = 'ok'
@@ -163,16 +197,17 @@ export const best = computed(() => {
 // sugestão do dia: continuar a última section (se ainda não chegou na meta), revisar uma parada há 7+ dias,
 // ou começar a próxima que nunca foi treinada. order = [[unit, section], ...] na ordem do livro.
 export function suggest(order) {
-  const g = goal.value.passes, info = bySec.value
+  const info = bySec.value
   const key = ([u, s]) => secKey(u, s)
-  const doneSec = x => mastered.value[key(x)] || (info[key(x)]?.p || 0) >= g
+  const doneSec = x => !!mastered.value[key(x)]
+  const extra = x => { const tr = trail.value[key(x)] || { c: [0, 0, 0, 0, 0], hard: [] }; return { step: nextStep(tr), hard: tr.hard } }
   const touched = order.filter(x => info[key(x)])
   const last = touched.slice().sort((a, b) => (info[key(b)].last > info[key(a)].last ? 1 : -1))[0]
-  if (last && !doneSec(last)) return { kind: 'continue', at: last }
+  if (last && !doneSec(last)) return { kind: 'continue', at: last, ...extra(last) }
   const old = today(new Date(Date.now() - 7 * 864e5))
   const review = touched.filter(x => info[key(x)].last <= old).sort((a, b) => (info[key(a)].last > info[key(b)].last ? 1 : -1))[0]
-  if (review) return { kind: 'review', at: review }
+  if (review) return { kind: 'review', at: review, ...extra(review) }
   const fresh = order.find(x => !info[key(x)])
-  if (fresh) return { kind: 'start', at: fresh }
-  return last ? { kind: 'review', at: last } : null
+  if (fresh) return { kind: 'start', at: fresh, step: 1, hard: [] }
+  return last ? { kind: 'review', at: last, ...extra(last) } : null
 }
