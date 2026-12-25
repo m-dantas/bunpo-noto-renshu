@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 PDF_OFFSET = 2  # página impressa 24 = índice 22 do PDF
-RUBY = re.compile(r'([一-鿿々0-9０-９]+)《([^》]+)》')  # o livro também dá leitura a números
+RUBY = re.compile(r'([一-鿿々ヶ0-9０-９A-Za-zＡ-Ｚ\-]+)《([^》]+)》')  # o livro também dá leitura a números, ヶ e letras (M《エム》, Wi-Fi《ワイファイ》)
 KANJI = re.compile(r'[一-鿿々]')
 NOTE = re.compile(r'\[(\d+)\]')
 
@@ -57,10 +57,21 @@ def render(pdf, data, *pages):
 
 
 # ---------- check ----------
+def notes(data, unit):
+    f = Path(data) / 'json' / f'notes-u{unit}.json'
+    return {n['n']: n for n in load(f)['notes']} if f.exists() else None
+
+
 def check(data, *names):
-    bad = 0
+    bad, cited = 0, {}
     for f in sections(Path(data), names):
         sec, errs = load(f), []
+        refs = {int(m) for it in sec['items'] for ln in it['lines'] + [it.get('scene') or {}]
+                for m in NOTE.findall(ln.get('jp', ''))}
+        cited.setdefault(sec['unit'], set()).update(refs)
+        nts = notes(data, sec['unit'])
+        if nts is not None and refs - nts.keys():
+            errs.append(f'nota(s) {sorted(refs - nts.keys())} citada(s) mas fora de notes-u{sec["unit"]}.json')
         if f.stem != f"u{sec['unit']}s{sec['section']:02}":
             errs.append('nome do arquivo não bate com unit/section')
         if sec['track'] != (sec['unit'] - 1) * 10 + sec['section']:
@@ -93,6 +104,15 @@ def check(data, *names):
         print(f.stem, 'ok' if not errs else '')
         for e in errs:
             print('   ', e)
+        bad += len(errs)
+    for unit, refs in sorted(cited.items()):
+        nts = notes(data, unit)
+        if nts is None:
+            continue
+        errs = [f'nota {n} sem pt' for n, x in nts.items() if not x.get('pt')]
+        if not names and nts.keys() - refs:  # só dá para saber com a unit inteira
+            errs.append(f'nota(s) {sorted(nts.keys() - refs)} não citada(s) em nenhuma section')
+        print(f'notes-u{unit}', 'ok' if not errs else '', *errs, sep='\n    ' if errs else ' ')
         bad += len(errs)
     sys.exit(1 if bad else 0)
 
@@ -216,10 +236,15 @@ def sync(data, audio, *names):
 
 
 # ---------- review ----------
-def ruby(s):
+def ruby(s, nts=None):
     s = html.escape(s)
     s = RUBY.sub(r'<ruby>\1<rt>\2</rt></ruby>', s)
-    return NOTE.sub(r'<sup>\1</sup>', s)
+
+    def sup(m):
+        n = nts.get(int(m[1])) if nts else None
+        tip = f' title="{html.escape(RUBY.sub(r"\1", n["term"]) + ": " + n["pt"])}"' if n else ''
+        return f'<sup{tip}>{m[1]}</sup>'
+    return NOTE.sub(sup, s)
 
 
 REVIEW_CSS = """
@@ -240,6 +265,7 @@ def review(data, audio, *names):
     (data / 'review').mkdir(exist_ok=True)
     for f in sections(data, names):
         sec = load(f)
+        nts = notes(data, sec['unit'])
         imgs = ''.join(f'<img src="../pages/b{p:03}.png">' for p in sec.get('pages', []))
         body = []
         for it in sec['items']:
@@ -247,13 +273,13 @@ def review(data, audio, *names):
             lines = []
             if it.get('scene'):
                 sc = it['scene']
-                lines.append(f'<div class="scene">（<span class="jp">{ruby(sc["jp"])}</span>）'
+                lines.append(f'<div class="scene">（<span class="jp">{ruby(sc["jp"], nts)}</span>）'
                              f'{html.escape(sc["pt"])}</div>')
             for ln in it['lines']:
                 t = ln.get('t')
                 attr = f' data-a="{t[0]}" data-b="{t[1]}"' if t else ''
                 tt = f'<span class="t">{t[0]:.2f}–{t[1]:.2f}</span>' if t else ''
-                lines.append(f'<div class="ln"{attr}><b>{ln["who"]}</b><span class="jp">{ruby(ln["jp"])}</span>'
+                lines.append(f'<div class="ln"{attr}><b>{ln["who"]}</b><span class="jp">{ruby(ln["jp"], nts)}</span>'
                              f'<span></span><span class="pt">{html.escape(ln["pt"])} {tt}</span>'
                              f'<span></span><span class="en">{html.escape(ln.get("en", ""))}</span></div>')
             body.append(f'<div class="item"><span class="n">{it["n"]}</span>{st}{"".join(lines)}</div>')
