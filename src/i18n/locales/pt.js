@@ -302,6 +302,7 @@ export default {
     p1: 'Este app é um <b>caderno de treino</b> para quem estuda japonês com dois livros: o <b>わたしの文法ノート</b> (Dekiru Nihongo 初級) e o <b>漢字 hop! step! jump! 初級I</b>.',
     p2: 'A ideia é ir além de reconhecer: você lê o resumo da gramática de cada lição e depois <b>pratica escrevendo em japonês</b>, digitando em romaji, que o app converte em kana na hora.',
     p3: 'Ele não substitui os livros. As explicações, os exemplos e os exercícios foram escritos para este app, seguindo a lista de gramática e de kanji de cada lição.',
+    aiNote: "<b>Feito com ajuda de IA:</b> as explicações, os exemplos e as traduções foram gerados por inteligência artificial, mas podem conter erros. Se algo parecer estranho, confira em outra fonte (o livro, um professor, um dicionário ou uma busca na internet) antes de decorar.",
     h2: 'Os menus',
     menusLead: 'Os botões no topo do menu lateral:',
     bunpoTitle: '文法 · Gramática',

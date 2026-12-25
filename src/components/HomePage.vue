@@ -33,6 +33,8 @@ const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
     <article class="topic proposta">
       <p v-html="t('home.p1')"></p>
       <p v-html="t('home.p2')"></p>
+      <!-- aviso: conteúdo gerado por IA (fica visível, não dentro do guia recolhido) -->
+      <p class="ai" role="note"><span aria-hidden="true">⚠️ </span><span v-html="t('home.aiNote')"></span></p>
     </article>
 
     <h2 class="go">{{ t('home.bunpoTitle') }}</h2>
@@ -92,3 +94,7 @@ const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
     </details>
   </section>
 </template>
+
+<style scoped>
+.ai { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--chip); color: var(--ink); font-size: .92rem; line-height: 1.55; }
+</style>
