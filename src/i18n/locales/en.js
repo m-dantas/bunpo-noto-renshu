@@ -14,6 +14,9 @@ export default {
     parts: 'Parts',
     sections: 'Sections',
     chooseLesson: 'Choose a lesson in the side menu. Grayed-out items are not available yet.',
+    bookSoon: 'This book has no lessons ready yet. Content is being added lesson by lesson.',
+    loading: 'Loading the book…',
+    loadFail: 'Could not load the book. Check your connection and try again.',
     chooseChapter: 'Choose a chapter in the side menu. Grayed-out items are not available yet.',
   },
   menu: {
@@ -26,6 +29,8 @@ export default {
     home: 'Home',
     mixLead: 'Choose the lessons and exercise types on the main screen.',
     homeLead: 'Choose one of the four menus above, or read the introduction.',
+    level: 'Grammar book',
+    bookSoon: 'This book has no lessons ready yet.',
     soon: 'coming soon',
     review: 'Review · lessons 4–13',
     reviewSub: 'Weekend plan, timer and quiz (in Portuguese)',
@@ -129,6 +134,7 @@ export default {
     almost: 'Not quite. This is the correct order:',
   },
   mix: {
+    book: 'Book',
     types: {
       conj: 'Conjugate (type)',
       sent: 'Translate a sentence (type)',

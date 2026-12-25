@@ -1,7 +1,6 @@
 <script setup>
 import { ref, nextTick } from 'vue'
 import KanaInput from './KanaInput.vue'
-import { SENTENCES } from '../data/sentences'
 import { flush } from '../utils/kana'
 import { matchChunks } from '../utils/answer'
 import { useEnter } from '../utils/useEnter'
@@ -9,11 +8,11 @@ import { furi } from '../utils/ruby'
 import { useI18n } from 'vue-i18n'
 import { tc } from '../i18n'
 
-const props = defineProps({ lesson: Number, topic: { type: Number, default: null } })
+const props = defineProps({ data: Object, lesson: Number, topic: { type: Number, default: null } })
 defineEmits(['back'])
 const { t } = useI18n()
 
-const pool = SENTENCES[props.lesson].filter(s => props.topic == null || s.t === props.topic)
+const pool = props.data.sentences[props.lesson].filter(s => props.topic == null || s.t === props.topic)
 const typing = ref(false)
 const q = ref(null), picked = ref([]), bank = ref([]), typed = ref('')
 const answered = ref(false), good = ref(false), ok = ref(0), total = ref(0)

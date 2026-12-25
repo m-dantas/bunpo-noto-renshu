@@ -14,6 +14,9 @@ export default {
     parts: '部分',
     sections: '小节',
     chooseLesson: '请在侧边菜单中选择一课。灰色的项目尚未完成。',
+    bookSoon: '这本教材还没有完成的课程。内容会一课一课地陆续加入。',
+    loading: '正在加载教材…',
+    loadFail: '无法加载教材。请检查网络连接后再试。',
     chooseChapter: '请在侧边菜单中选择一章。灰色的项目尚未完成。',
   },
   menu: {
@@ -26,6 +29,8 @@ export default {
     home: '首页',
     mixLead: '请在右侧页面选择课程和练习类型。',
     homeLead: '请选择上方四个菜单之一，或阅读右侧的介绍。',
+    level: '语法教材',
+    bookSoon: '这本教材还没有完成的课程。',
     soon: '即将推出',
     review: '复习 · 第4–13课',
     reviewSub: '周末计划、计时器和测验（葡萄牙语）',
@@ -129,6 +134,7 @@ export default {
     almost: '差一点。正确的顺序是：',
   },
   mix: {
+    book: '教材',
     types: {
       conj: '变形（输入）',
       sent: '翻译句子（输入）',

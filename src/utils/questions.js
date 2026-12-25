@@ -1,12 +1,17 @@
-import { VERBS, ADJ, VERBS9, VERBSB, ADJB } from '../data/drill'
+// vocabulário dos treinos: por enquanto, o do livro 初級
+import { VERBS, ADJ, VERBS9, VERBSB, ADJB } from '../books/shokyu/drill'
 import { te, TE, SUF, FORM, ruleV, IROW, masu, nai, ta, ARow } from './conjugation'
 import { t } from '../i18n'
 
 const pick = a => a[Math.floor(Math.random() * a.length)]
 
-export const makeQuestion = (lesson, o, only) => (lesson === 9 ? make9(o) : lesson === 8 ? make8(o, only) : makeBasic(lesson, only))
+// gen: gerador da lição (GEN no drillConfig do livro; 'basic' se não tiver); kinds: todos os tipos que a
+// lição treina (usados quando only é null); o: opções marcadas pela pessoa; only: tipo(s) da parte escolhida
+const GENS = { teLink: (kinds, o, only) => makeTeLink(o, only), dictTe: (kinds, o) => makeDictTe(o) }
+export const makeQuestion = (gen, kinds, o, only) => (GENS[gen] ? GENS[gen](kinds, o, only) : makeBasic(kinds, only))
 
-function make8({ groups, forms, adj }, only) {
+// ています / ていません / ている e adjetivos em くて / で (ex.: lição 8 do 初級)
+function makeTeLink({ groups, forms, adj }, only) {
   const pool = []
   if (only !== 'a' && groups.length && forms.length) pool.push('v')
   if (only !== 'v' && adj.length) pool.push('a')
@@ -24,7 +29,8 @@ function make8({ groups, forms, adj }, only) {
     rule: t('gen.adjRule.' + ty) }
 }
 
-function make9({ groups, forms }) {
+// forma do dicionário, ことができます e て、〜 (ex.: lição 9 do 初級)
+function makeDictTe({ groups, forms }) {
   const ws = VERBS9.filter(v => groups.includes(v[2]))
   if (!ws.length || !forms.length) return null
   const [k, r, g, pt] = pick(ws)
@@ -37,14 +43,12 @@ function make9({ groups, forms }) {
     rule: f === 'dict' ? dr : f === 'koto' ? t('gen.kotoRule', { r: dr }) : tr }
 }
 
-// regra da forma て (lições 3 a 7 e 10 a 15)
+// regra da forma て (gerador básico)
 const teR = (k, g, e) => g === 'u' ? (k.endsWith('行く') ? t('gen.ikuEx') : t('gen.uTe', { e, te: TE[e] })) : t(g === 'ru' ? 'gen.ruTe' : 'gen.irrTe')
 
-// ---------- Lições 3 a 5 ----------
-const DEFAULT = { 3: ['masu'], 4: ['i', 'na'], 5: ['past', 'apast', 'tai'], 6: ['invite'], 7: ['te', 'kata', 'teiru'],
-  10: ['tekuru', 'perm', 'naru'], 11: ['tari', 'plain'], 12: ['houga', 'kara', 'mae'], 13: ['koto'], 14: ['must', 'nakute'], 15: ['souda', 'cond'] }
-function makeBasic(lesson, only) {
-  const kind = Array.isArray(only) ? pick(only) : only || pick(DEFAULT[lesson])
+// ---------- gerador básico (um tipo por questão) ----------
+function makeBasic(kinds, only) {
+  const kind = Array.isArray(only) ? pick(only) : only || pick(kinds)
   if (KIND_FORMS[kind]) return makeVerbF(kind)
   return ['masu', 'past', 'tai', 'invite', 'te', 'teiru', 'kata'].includes(kind) ? makeVerb(kind) : makeAdj(kind)
 }
@@ -98,7 +102,7 @@ function makeAdj(kind) {
     rule: t('gen.naRule', { suf: SUF[0] }) }
 }
 
-// ---------- Lições 10 a 15: formas com て, ない e た ----------
+// ---------- formas com て, ない e た ----------
 // [rótulo, construção, base]  (base: te | nai | ta | dict); a descrição vem de gen.fv.<forma> (src/i18n/locales)
 const FV = {
   tekuru: ['Vてきます', (x, g) => te(x, g) + 'きます', 'te'],

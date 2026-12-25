@@ -3,8 +3,8 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LOCALES, setLocale } from '../i18n'
 
-defineProps({ open: Boolean, current: Number, book: String, items: Array })
-defineEmits(['select', 'book', 'close'])
+defineProps({ open: Boolean, current: Number, book: String, items: Array, books: Array, gbook: String })
+defineEmits(['select', 'book', 'gbook', 'close'])
 const { t, locale } = useI18n()
 
 // o dropdown mostra a escolha na hora; o idioma só muda depois de baixado.
@@ -42,6 +42,11 @@ async function change() {
     <p v-if="book === 'mix'" class="lead" style="margin: 0 8px">{{ t('menu.mixLead') }}</p>
     <p v-if="book === 'conj'" class="lead" style="margin: 0 8px">{{ t('conj.menuLead') }}</p>
     <p v-if="book === 'home'" class="lead" style="margin: 0 8px">{{ t('menu.homeLead') }}</p>
+    <!-- livro de gramática: A1–A2, A2–B1… -->
+    <div v-if="book === 'bunpo'" class="seg lvl" role="group" :aria-label="t('menu.level')">
+      <button v-for="b in books" :key="b.id" type="button" :class="{ on: gbook === b.id }" :aria-pressed="gbook === b.id" @click="$emit('gbook', b.id)">{{ b.name }}</button>
+    </div>
+    <p v-if="book === 'bunpo' && !items.length" class="lead" style="margin: 0 8px">{{ t('menu.bookSoon') }}</p>
     <ul id="lessons">
       <li v-for="it in items" :key="it.key">
         <button :disabled="!it.ready" :class="{ on: current === it.key }" @click="$emit('select', it.key)">

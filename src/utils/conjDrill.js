@@ -1,5 +1,5 @@
 // Treino só de conjugação (menu 活用): verbos e adjetivos em qualquer forma já vista nas lições.
-import { VERBS, VERBSB, ADJ, ADJB } from '../data/drill'
+import { VERBS, VERBSB, ADJ, ADJB } from '../books/shokyu/drill' // vocabulário do livro 初級
 import { te, TE, IROW, masu, nai, ta, ARow } from './conjugation'
 import { t } from '../i18n'
 

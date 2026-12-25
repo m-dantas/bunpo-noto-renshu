@@ -1,29 +1,25 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { GRAMMAR } from '../data/grammar'
-import { CONF } from '../data/drillConfig'
 import { rb } from '../utils/ruby'
 import { hasNum } from '../utils/numbers'
-import { CUES } from '../data/cues'
+import { drillDescKey } from '../utils/drillSetup'
 import { tc } from '../i18n'
 
-const props = defineProps({ lesson: Number, tab: [Number, String] })
+// data: conteúdo do livro (src/books/<livro>/index.js)
+const props = defineProps({ data: Object, lesson: Number, tab: [Number, String] })
 const emit = defineEmits(['update:tab', 'go'])
 const { t } = useI18n()
 
-const topics = computed(() => GRAMMAR[props.lesson])
+const topics = computed(() => props.data.grammar[props.lesson])
 const isAll = computed(() => props.tab === 'all')
 const shown = computed(() => (isAll.value ? topics.value : [topics.value[props.tab]]))
 const goto = n => { emit('update:tab', n); window.scrollTo(0, 0) }
 
-const drillDesc = computed(() => {
-  if (isAll.value) return t(props.lesson > 2 ? 'lesson.drillAllConj' : 'lesson.drillAllBlank')
-  return t(CONF[props.lesson][props.tab].conj && props.lesson > 2 ? 'lesson.drillPartConj' : 'lesson.drillPartBlank')
-})
+const drillDesc = computed(() => t('lesson.' + drillDescKey(props.data, props.lesson, isAll.value ? null : props.tab)))
 const part = computed(() => (isAll.value ? null : props.tab))
-const numOn = computed(() => hasNum(props.lesson, part.value))
-const cueOn = computed(() => (CUES[props.lesson] || []).some(c => part.value == null || c.t === part.value))
+const numOn = computed(() => hasNum(props.data.nums[props.lesson], part.value))
+const cueOn = computed(() => (props.data.cues[props.lesson] || []).some(c => part.value == null || c.t === part.value))
 const scope = computed(() => t(isAll.value ? 'lesson.scopeAll' : 'lesson.scopePart'))
 const buildDesc = computed(() => t('lesson.buildDesc') + (isAll.value ? '' : t('lesson.onlyPart')))
 </script>

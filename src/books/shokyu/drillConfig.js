@@ -1,8 +1,13 @@
 // O que cada parte treina em "Treinar a gramática" (3 partes por lição)
-// conj: tipo de conjugação (texto) ou lista de tipos; blank: completar a lacuna (src/data/blanks.js)
-// Lição 8: 'v' (verbo) | 'a' (adjetivo). Lição 9: 'dict' | 'koto' | 'te'.
-// Lições 3 a 7 e 10 a 15: 'masu' 'i' 'na' 'past' 'apast' 'tai' 'invite' 'te' 'kata' 'teiru'
-//   'tekuru' 'perm' 'naru' 'tari' 'plain' 'houga' 'kara' 'mae' 'koto' 'must' 'nakute' 'souda' 'cond'
+// conj: tipo de conjugação (texto) ou lista de tipos; blank: completar a lacuna (blanks.js)
+// Uma lição sem nenhum conj só tem lacunas. Os tipos dependem do gerador da lição (GEN, abaixo):
+//   teLink: 'v' (verbo em ています) | 'a' (adjetivo em くて/で)
+//   dictTe: 'dict' | 'koto' | 'te'
+//   basic (o padrão): 'masu' 'i' 'na' 'past' 'apast' 'tai' 'invite' 'te' 'kata' 'teiru'
+//     'tekuru' 'perm' 'naru' 'tari' 'plain' 'houga' 'kara' 'mae' 'koto' 'must' 'nakute' 'souda' 'cond'
+// Os geradores estão em src/utils/questions.js; as opções que cada um mostra, em src/utils/drillSetup.js.
+export const GEN = { 8: 'teLink', 9: 'dictTe' }
+
 export const CONF = {
   1: [{ blank: 1 }, { blank: 1 }, { blank: 1 }],
   2: [{ blank: 1 }, { blank: 1 }, { blank: 1 }],

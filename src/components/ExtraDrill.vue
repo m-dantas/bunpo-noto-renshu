@@ -2,7 +2,6 @@
 // Treinos extras do caderno: números e contadores (kind = 'num') e palavras-chave → frase (kind = 'cue')
 import { ref, nextTick } from 'vue'
 import KanaInput from './KanaInput.vue'
-import { CUES } from '../data/cues'
 import { makeNum } from '../utils/numbers'
 import { flush } from '../utils/kana'
 import { matchChunks } from '../utils/answer'
@@ -11,11 +10,11 @@ import { useEnter } from '../utils/useEnter'
 import { useI18n } from 'vue-i18n'
 import { tc } from '../i18n'
 
-const props = defineProps({ lesson: Number, topic: { type: Number, default: null }, kind: String })
+const props = defineProps({ data: Object, lesson: Number, topic: { type: Number, default: null }, kind: String })
 defineEmits(['back'])
 const { t } = useI18n()
 
-const pool = props.kind === 'cue' ? (CUES[props.lesson] || []).filter(c => props.topic == null || c.t === props.topic) : []
+const pool = props.kind === 'cue' ? (props.data.cues[props.lesson] || []).filter(c => props.topic == null || c.t === props.topic) : []
 const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
 const pick = a => a[Math.floor(Math.random() * a.length)]
 const fin = s => (s.endsWith('。') ? s : s + '。')
@@ -27,7 +26,7 @@ const inp = ref(null), go = ref(null)
 let last = null
 
 function make() {
-  if (props.kind === 'num') return { ...makeNum(props.lesson, props.topic) }
+  if (props.kind === 'num') return { ...makeNum(props.data.nums[props.lesson], props.topic) }
   let c
   do { c = pick(pool) } while (pool.length > 1 && c === last)
   last = c

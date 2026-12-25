@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import SideMenu from './components/SideMenu.vue'
 import TopicNav from './components/TopicNav.vue'
 import LessonPage from './components/LessonPage.vue'
@@ -13,8 +13,7 @@ import ConjPractice from './components/ConjPractice.vue'
 import ConjRules from './components/ConjRules.vue'
 import FormDrill from './components/FormDrill.vue'
 import HomePage from './components/HomePage.vue'
-import { LESSONS, READY } from './data/lessons'
-import { GRAMMAR } from './data/grammar'
+import { BOOKS, bookOf, loadBook, currentBook } from './books'
 import { KCHAPTERS } from './data/kanji'
 import { useI18n } from 'vue-i18n'
 import { tc } from './i18n'
@@ -30,16 +29,28 @@ const conjTab = ref('practice') // 活用: practice | form | rules
 const open = ref(false) // gaveta do menu (celular)
 const mem = {} // onde você estava em cada livro (ao trocar de livro, volta para lá)
 
+// livro de gramática escolhido (A1–A2, A2–B1…; salvo no aparelho) e o conteúdo dele, carregado sob demanda
+const gbook = currentBook
+const bdata = shallowRef(null)
+const bfail = ref(false)
+watch(gbook, async id => {
+  bfail.value = false
+  try { const d = await loadBook(id); if (id === gbook.value) bdata.value = d } catch (e) { bfail.value = true }
+}, { immediate: true })
+const ready = computed(() => !!bdata.value && bdata.value.id === gbook.value) // conteúdo do livro atual já carregado
+const memKey = b => (b === 'bunpo' ? 'bunpo:' + gbook.value : b)
+
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches
 
 const items = computed(() =>
   ['mix', 'home', 'conj'].includes(book.value) ? [] : book.value === 'bunpo'
-    ? LESSONS.map((l, i) => ({ key: i + 1, label: `第${i + 1}課`, title: l.title, pt: tc(l.pt), ready: READY.includes(i + 1) }))
+    ? bookOf(gbook.value).lessons.map((l, i) => ({ key: i + 1, label: `第${i + 1}課`, title: l.title, pt: tc(l.pt), ready: bookOf(gbook.value).ready.includes(i + 1) }))
     : KCHAPTERS.map(c => ({ key: c.n, label: `${c.n}章`, title: c.title, pt: tc(c.pt), ready: c.ready }))
 )
 const labels = computed(() => {
   if (cur.value == null) return []
-  return book.value === 'bunpo' ? GRAMMAR[cur.value].map(x => tc(x[0])) : KCHAPTERS.find(c => c.n === cur.value).sections.map(s => tc(s.t))
+  if (book.value === 'bunpo') return ready.value ? bdata.value.grammar[cur.value].map(x => tc(x[0])) : []
+  return KCHAPTERS.find(c => c.n === cur.value).sections.map(s => tc(s.t))
 })
 const topic = computed(() => (tab.value === 'all' ? null : tab.value)) // null = tudo
 const heading = computed(() => ({ home: '文法ノート', bunpo: 'わたしの文法ノート', kanji: '漢字 hop! step! jump!', mix: '練習 · ' + t('app.mixName'), conj: '活用 · ' + t('conj.name') })[book.value])
@@ -47,9 +58,9 @@ const sub = computed(() => {
   if (book.value === 'home') return t('app.sub.home')
   if (book.value === 'mix') return t('app.sub.mix')
   if (book.value === 'conj') return t('conj.sub')
-  if (cur.value == null) return book.value === 'bunpo' ? 'できる日本語 初級' : '初級 I · WEWORLD'
+  if (cur.value == null) return book.value === 'bunpo' ? bookOf(gbook.value).title : '初級 I · WEWORLD'
   const it = items.value.find(i => i.key === cur.value)
-  const base = `${it.label} ${it.title}`
+  const base = (book.value === 'bunpo' ? bookOf(gbook.value).name + ' · ' : '') + `${it.label} ${it.title}`
   if (view.value === 'menu' || labels.value.length < 2) return base
   return base + (topic.value == null ? t('app.sub.all') : t('app.sub.part', { n: topic.value + 1 }))
 })
@@ -67,13 +78,9 @@ const crumb = computed(() => {
 // que não têm lista. Voltando a um livro, você retorna à lição em que estava.
 function setBook(b) {
   if (b !== book.value) {
-    mem[book.value] = { cur: cur.value, tab: tab.value }
+    mem[memKey(book.value)] = { cur: cur.value, tab: tab.value }
     book.value = b
-    const m = mem[b]
-    cur.value = m ? m.cur : null
-    tab.value = m ? m.tab : 0
-    view.value = cur.value == null ? 'home' : 'menu'
-    window.scrollTo(0, 0)
+    restore()
   }
   if (b === 'home' || b === 'mix' || b === 'conj') open.value = false
 }
@@ -81,6 +88,20 @@ function setBook(b) {
 function openBook(b) {
   setBook(b)
   if (isMobile() && (b === 'bunpo' || b === 'kanji') && cur.value == null) open.value = true
+}
+function restore() {
+  const m = mem[memKey(book.value)]
+  cur.value = m ? m.cur : null
+  tab.value = m ? m.tab : 0
+  view.value = cur.value == null ? 'home' : 'menu'
+  window.scrollTo(0, 0)
+}
+// troca de livro de gramática (A1–A2 ↔ A2–B1): o menu continua aberto, para escolher a lição
+function setGbook(id) {
+  if (id === gbook.value) return
+  mem[memKey('bunpo')] = { cur: cur.value, tab: tab.value }
+  gbook.value = id
+  restore()
 }
 function select(n) { cur.value = n; tab.value = 0; view.value = 'menu'; open.value = false; window.scrollTo(0, 0) }
 function go(v, mode) { view.value = v; if (mode) kmode.value = mode }
@@ -98,7 +119,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <span class="tt">{{ crumb }}</span>
   </header>
   <div class="scrim" :class="{ show: open }" @click="open = false"></div>
-  <SideMenu :open="open" :current="cur" :book="book" :items="items" @select="select" @book="setBook" @close="open = false" />
+  <SideMenu :open="open" :current="cur" :book="book" :items="items" :books="BOOKS" :gbook="gbook" @select="select" @book="setBook" @gbook="setGbook" @close="open = false" />
   <div class="wrap">
     <div class="topics-col">
       <TopicNav v-if="view === 'menu' && labels.length > 1 && book !== 'home' && book !== 'mix' && book !== 'conj'" v-model:tab="tab" :labels="labels" :title="t(book === 'bunpo' ? 'app.parts' : 'app.sections')" />
@@ -118,12 +139,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <FormDrill v-show="conjTab === 'form'" :key="'form-' + locale" />
         <ConjRules v-if="conjTab === 'rules'" />
       </template>
-      <p v-else-if="view === 'home'">{{ t(book === 'bunpo' ? 'app.chooseLesson' : 'app.chooseChapter') }}</p>
-      <LessonPage v-else-if="view === 'menu' && book === 'bunpo'" v-model:tab="tab" :lesson="cur" @go="go" />
+      <p v-else-if="view === 'home'">{{ t(book !== 'bunpo' ? 'app.chooseChapter' : items.length ? 'app.chooseLesson' : 'app.bookSoon') }}</p>
+      <!-- livro de gramática: espera o conteúdo do livro carregar -->
+      <p v-else-if="book === 'bunpo' && !ready" :class="{ bad: bfail }">{{ t(bfail ? 'app.loadFail' : 'app.loading') }}</p>
+      <LessonPage v-else-if="view === 'menu' && book === 'bunpo'" :key="gbook" v-model:tab="tab" :data="bdata" :lesson="cur" @go="go" />
       <ChapterPage v-else-if="view === 'menu'" v-model:tab="tab" :chapter="cur" @go="go" />
-      <GrammarDrill v-else-if="view === 'drill'" :key="'drill-' + locale" :lesson="cur" :topic="topic" @back="view = 'menu'" />
-      <SentenceBuilder v-else-if="view === 'build'" :key="'build-' + locale" :lesson="cur" :topic="topic" @back="view = 'menu'" />
-      <ExtraDrill v-else-if="view === 'num' || view === 'cue'" :key="view + locale" :lesson="cur" :topic="topic" :kind="view" @back="view = 'menu'" />
+      <GrammarDrill v-else-if="view === 'drill'" :key="'drill-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="view = 'menu'" />
+      <SentenceBuilder v-else-if="view === 'build'" :key="'build-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="view = 'menu'" />
+      <ExtraDrill v-else-if="view === 'num' || view === 'cue'" :key="view + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" :kind="view" @back="view = 'menu'" />
       <KanjiDrill v-else :key="'k-' + locale" :chapter="cur" :section="topic" :mode="kmode" @back="view = 'menu'" />
     </main>
   </div>

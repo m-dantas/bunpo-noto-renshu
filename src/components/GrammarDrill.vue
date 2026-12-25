@@ -5,44 +5,31 @@ import { makeQuestion } from '../utils/questions'
 import { flush } from '../utils/kana'
 import { rb } from '../utils/ruby'
 import { useEnter } from '../utils/useEnter'
-import { BLANKS } from '../data/blanks'
-import { CONF } from '../data/drillConfig'
+import { drillSetup } from '../utils/drillSetup'
 import { useI18n } from 'vue-i18n'
 import { tc } from '../i18n'
 
-const props = defineProps({ lesson: Number, topic: { type: Number, default: null } })
+// data: conteúdo do livro (src/books/<livro>/index.js)
+const props = defineProps({ data: Object, lesson: Number, topic: { type: Number, default: null } })
 defineEmits(['back'])
 const { t } = useI18n()
 
 const GROUPS = [['u', 'う-verbs'], ['ru', 'る-verbs'], ['irr', t('grammar.irr')]]
-const FORMS = {
-  8: [['pol', 'ています'], ['neg', 'ていません'], ['plain', 'ている']],
-  9: [['dict', '辞書形'], ['koto', 'ことができます'], ['te', 'て形']],
-}
 const ADJ = [['i', 'イA → くて'], ['na', 'ナA → で'], ['n', 'N → で']]
 
-// O que este treino mistura: conjugação (conf.conj) e/ou completar a lacuna
-const conf = props.topic == null ? { conj: true, blank: 1 } : CONF[props.lesson][props.topic]
-const only = typeof conf.conj === 'string' || Array.isArray(conf.conj) ? conf.conj : null // texto ou lista de tipos
-const hasConj = !!conf.conj && props.lesson > 2 // lições 1 e 2 só têm lacunas
-const blanks = BLANKS[props.lesson].filter(b => props.topic == null || b[0] === props.topic)
-const advanced = props.lesson === 8 || props.lesson === 9
-const showVerb = advanced && hasConj && !(props.lesson === 8 && only === 'a')
-const showForms = showVerb && !(props.lesson === 9 && only)
-const showAdj = hasConj && props.lesson === 8 && only !== 'v'
-
-const opts = reactive(
-  props.lesson === 9
-    ? { groups: ['u', 'ru', 'irr'], forms: only ? [only] : ['dict', 'koto'] }
-    : props.lesson === 8
-      ? { groups: ['u', 'ru', 'irr'], forms: ['pol'], adj: ['i', 'na', 'n'] }
-      : {}
-)
+// O que este treino mistura (conjugação e/ou completar a lacuna) e que opções mostra: vem da
+// configuração do livro (drillConfig.js), via drillSetup
+const st = drillSetup(props.data, props.lesson, props.topic)
+const { only, hasConj, showVerb, showForms, showAdj } = st
+const blanks = props.data.blanks[props.lesson].filter(b => props.topic == null || b[0] === props.topic)
+const opts = reactive(st.opts)
+// recorde de acertos seguidos, por livro (o do 初級 continua na chave antiga)
+const MAXKEY = props.data.id === 'shokyu' ? 'l8max' : 'l8max:' + props.data.id
 const q = ref(null), answer = ref(''), picked = ref(''), answered = ref(false), good = ref(false)
 const streak = ref(0), ok = ref(0), total = ref(0), max = ref(0)
 const furi = ref('always'), tr = ref('always')
 const inp = ref(null), go = ref(null)
-try { max.value = +localStorage.getItem('l8max') || 0 } catch (e) { /* sem storage */ }
+try { max.value = +localStorage.getItem(MAXKEY) || 0 } catch (e) { /* sem storage */ }
 
 const showFuri = computed(() => furi.value === 'always' || answered.value)
 const showTr = computed(() => tr.value === 'always' || answered.value)
@@ -65,7 +52,7 @@ function next() {
     lastBlank = b
     q.value = { kind: 'blank', raw: b[1], opts: shuffle(b[2]), a: b[3], pt: b[4], why: b[5] }
   } else {
-    q.value = { kind: 'conj', ...makeQuestion(props.lesson, opts, only) }
+    q.value = { kind: 'conj', ...makeQuestion(st.gen, st.kinds, opts, only) }
   }
   nextTick(() => inp.value && inp.value.focus())
 }
@@ -79,7 +66,7 @@ function tally(g) {
     streak.value++
     if (streak.value > max.value) {
       max.value = streak.value
-      try { localStorage.setItem('l8max', max.value) } catch (e) { /* sem storage */ }
+      try { localStorage.setItem(MAXKEY, max.value) } catch (e) { /* sem storage */ }
     }
   } else streak.value = 0
   nextTick(() => go.value && go.value.focus())
@@ -171,12 +158,12 @@ next()
         </label>
       </fieldset>
       <fieldset v-if="showVerb">
-        <legend>{{ t(lesson === 9 ? 'grammar.verbs9' : 'grammar.verbs8') }}</legend>
+        <legend>{{ t('grammar.' + st.legends[0]) }}</legend>
         <label v-for="g in GROUPS" :key="g[0]"><input v-model="opts.groups" type="checkbox" :value="g[0]" />{{ g[1] }}</label>
       </fieldset>
       <fieldset v-if="showForms">
-        <legend>{{ t(lesson === 9 ? 'grammar.forms9' : 'grammar.forms8') }}</legend>
-        <label v-for="f in FORMS[lesson]" :key="f[0]"><input v-model="opts.forms" type="checkbox" :value="f[0]" />{{ f[1] }}</label>
+        <legend>{{ t('grammar.' + st.legends[1]) }}</legend>
+        <label v-for="f in st.forms" :key="f[0]"><input v-model="opts.forms" type="checkbox" :value="f[0]" />{{ f[1] }}</label>
       </fieldset>
       <fieldset v-if="showAdj">
         <legend>{{ t('grammar.adj') }}</legend>

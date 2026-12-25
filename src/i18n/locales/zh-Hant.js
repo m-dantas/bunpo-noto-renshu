@@ -21,6 +21,9 @@ export default {
     "parts": "部分",
     "sections": "小節",
     "chooseLesson": "請在側邊選單中選擇一課。灰色的專案尚未完成。",
+    "bookSoon": "這本教材還沒有完成的課程。內容會一課一課地陸續加入。",
+    "loading": "正在載入教材…",
+    "loadFail": "無法載入教材。請檢查網路連線後再試。",
     "chooseChapter": "請在側邊選單中選擇一章。灰色的專案尚未完成。"
   },
   "menu": {
@@ -33,6 +36,8 @@ export default {
     "home": "首頁",
     "mixLead": "請在右側頁面選擇課程和練習類型。",
     "homeLead": "請選擇上方四個選單之一，或閱讀右側的介紹。",
+    "level": "語法教材",
+    "bookSoon": "這本教材還沒有完成的課程。",
     "soon": "即將推出",
     "review": "複習 · 第4–13課",
     "reviewSub": "週末計畫、計時器和測驗（葡萄牙語）"
@@ -141,6 +146,7 @@ export default {
     "almost": "差一點。正確的順序是："
   },
   "mix": {
+    "book": "教材",
     "types": {
       "conj": "變形（輸入）",
       "sent": "翻譯句子（輸入）",

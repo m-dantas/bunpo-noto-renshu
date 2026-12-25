@@ -15,6 +15,9 @@ export default {
     parts: 'Partes',
     sections: 'Seções',
     chooseLesson: 'Escolha uma lição no menu lateral. Os itens em cinza ainda não foram desenvolvidos.',
+    bookSoon: 'Este livro ainda não tem lições prontas. O conteúdo entra aos poucos, lição por lição.',
+    loading: 'Carregando o livro…',
+    loadFail: 'Não foi possível carregar o livro. Verifique a conexão e tente de novo.',
     chooseChapter: 'Escolha um capítulo no menu lateral. Os itens em cinza ainda não foram desenvolvidos.',
   },
   menu: {
@@ -27,6 +30,8 @@ export default {
     home: 'Início',
     mixLead: 'Escolha as lições e os tipos de exercício na tela ao lado.',
     homeLead: 'Escolha um dos quatro menus acima, ou leia a apresentação ao lado.',
+    level: 'Livro de gramática',
+    bookSoon: 'Este livro ainda não tem lições prontas.',
     soon: 'em breve',
     review: 'Revisão · lições 4–13',
     reviewSub: 'Plano do fim de semana, timer e quiz',
@@ -130,6 +135,7 @@ export default {
     almost: 'Quase. Esta é a ordem certa:',
   },
   mix: {
+    book: 'Livro',
     types: {
       conj: 'Conjugar (digitar)',
       sent: 'Traduzir frase (digitar)',

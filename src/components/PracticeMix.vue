@@ -1,13 +1,9 @@
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, shallowRef, reactive, computed, watch, nextTick } from 'vue'
 import KanaInput from './KanaInput.vue'
-import { READY } from '../data/lessons'
-import { CONF } from '../data/drillConfig'
-import { BLANKS } from '../data/blanks'
-import { SENTENCES } from '../data/sentences'
-import { CUES } from '../data/cues'
+import { BOOKS, bookOf, loadBook, currentBook } from '../books'
 import { makeNum, hasNum } from '../utils/numbers'
-import { makeQuestion } from '../utils/questions'
+import { mixQuestion } from '../utils/drillSetup'
 import { flush } from '../utils/kana'
 import { matchChunks } from '../utils/answer'
 import { rb, furi } from '../utils/ruby'
@@ -17,9 +13,21 @@ import { tc } from '../i18n'
 
 const { t } = useI18n()
 
-const lessons = READY
 const TYPES = ['conj', 'sent', 'blank', 'cue', 'num']
-const cfg = reactive({ from: lessons[0], to: Math.min(5, lessons[lessons.length - 1]), types: ['conj', 'sent'], count: 10, hints: true, furi: true })
+// um livro por sessão; começa no livro salvo (o mesmo do menu 文法) se ele tiver lições prontas
+const first = bookOf(currentBook.value).ready.length ? currentBook.value : (BOOKS.find(b => b.ready.length) || BOOKS[0]).id
+const span = id => { const r = bookOf(id).ready; return { from: r[0], to: Math.min(r[0] + 4, r[r.length - 1]) } }
+const cfg = reactive({ book: first, ...span(first), types: ['conj', 'sent'], count: 10, hints: true, furi: true })
+const lessons = computed(() => bookOf(cfg.book).ready)
+// conteúdo do livro escolhido, carregado sob demanda
+const data = shallowRef(null)
+const loadFail = ref(false)
+watch(() => cfg.book, async id => {
+  loadFail.value = false
+  try { const d = await loadBook(id); if (id === cfg.book) data.value = d } catch (e) { loadFail.value = true }
+}, { immediate: true })
+const loaded = computed(() => !!data.value && data.value.id === cfg.book)
+function setBook(id) { cfg.book = id; currentBook.value = id; Object.assign(cfg, span(id)) }
 
 const stage = ref('setup') // setup | run | done
 const msg = ref('')
@@ -35,29 +43,22 @@ const rbx = s => (cfg.furi ? rb(s) : s.replace(/《[^》]*》/g, ''))
 const kanjiHtml = (k, r) => (cfg.furi ? furi(k, r) : k)
 const sentHtml = x => fin(x.s.c.map(c => kanjiHtml(c[0], c[1])).join(''))
 const joinC = (x, k) => x.s.c.map(c => c[k]).join('')
-const inRange = () => lessons.filter(n => n >= cfg.from && n <= cfg.to)
+const inRange = () => lessons.value.filter(n => n >= cfg.from && n <= cfg.to)
 
 // ---------- geração das questões ----------
-const OPTS = {
-  8: () => ({ groups: ['u', 'ru', 'irr'], forms: ['pol', 'neg', 'plain'], adj: ['i', 'na', 'n'] }),
-  9: () => ({ groups: ['u', 'ru', 'irr'], forms: ['dict', 'koto', 'te'] }),
-}
+// as questões saem do livro escolhido (data.value): src/books/<livro>/index.js
 function genConj(L) {
-  const tp = (CONF[L] || []).flatMap(c => (c.conj ? [].concat(c.conj) : []))
-  if (L < 3 || !tp.length) return null
-  const kind = pick(tp)
-  const o = OPTS[L] ? OPTS[L]() : {}
-  if (L === 9) o.forms = [kind]
-  return { kind: 'conj', L, ...makeQuestion(L, o, kind) }
+  const q = mixQuestion(data.value, L)
+  return q && { kind: 'conj', L, ...q }
 }
-const genSent = L => { const s = pick(SENTENCES[L]); return { kind: 'sent', L, s, hint: shuffle(s.c) } }
-const genNum = L => (hasNum(L) ? { kind: 'num', L, ...makeNum(L) } : null)
+const genSent = L => { const s = pick(data.value.sentences[L]); return { kind: 'sent', L, s, hint: shuffle(s.c) } }
+const genNum = L => { const m = data.value.nums[L]; return hasNum(m) ? { kind: 'num', L, ...makeNum(m) } : null }
 const genCue = L => {
-  const c = pick(CUES[L] || [])
+  const c = pick(data.value.cues[L] || [])
   return c ? { kind: 'cue', L, cue: c.cue, s: { c: c.c, pt: c.pt, n: t('common.cueShort') } } : null
 }
 const hira = s => s.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
-const genBlank = L => { const b = pick(BLANKS[L]); return { kind: 'blank', L, raw: b[1], opts: shuffle(b[2]), a: b[3], pt: b[4], why: b[5] } }
+const genBlank = L => { const b = pick(data.value.blanks[L]); return { kind: 'blank', L, raw: b[1], opts: shuffle(b[2]), a: b[3], pt: b[4], why: b[5] } }
 const keyOf = q => q.kind + q.L + (q.k ? q.k + q.tag[0] : q.kind === 'num' ? q.big : q.s ? q.s.pt : q.raw)
 
 function build() {
@@ -145,6 +146,12 @@ function fix(which) {
     <p class="lead">{{ t('mix.lead') }}</p>
     <div class="sheet">
       <fieldset class="first">
+        <legend>{{ t('mix.book') }}</legend>
+        <div class="modes" role="group" :aria-label="t('mix.book')">
+          <button v-for="b in BOOKS" :key="b.id" type="button" :class="{ on: cfg.book === b.id }" :aria-pressed="cfg.book === b.id" :disabled="!b.ready.length" @click="setBook(b.id)">{{ b.title }}</button>
+        </div>
+      </fieldset>
+      <fieldset>
         <legend>{{ t('mix.lessons') }}</legend>
         <label>{{ t('mix.from') }}
           <select v-model.number="cfg.from" @change="fix('from')"><option v-for="n in lessons" :key="n" :value="n">{{ n }}</option></select>
@@ -169,7 +176,8 @@ function fix(which) {
         </label>
       </fieldset>
       <p v-if="msg" class="bad">{{ msg }}</p>
-      <div class="row" style="margin-top: 16px"><button :disabled="!cfg.types.length" @click="start">{{ t('mix.start') }}</button></div>
+      <p v-if="loadFail" class="bad">{{ t('app.loadFail') }}</p>
+      <div class="row" style="margin-top: 16px"><button :disabled="!cfg.types.length || !loaded || !lessons.length" @click="start">{{ t('mix.start') }}</button></div>
     </div>
     <p class="hint">{{ t('mix.hint') }}</p>
   </section>

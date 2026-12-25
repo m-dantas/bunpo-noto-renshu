@@ -1,10 +1,12 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { READY, LESSONS } from '../data/lessons'
+import { bookOf } from '../books'
 import { KCHAPTERS, ALL_KANJI } from '../data/kanji'
 
 defineEmits(['open'])
 const { t } = useI18n()
+// o texto de apresentação descreve o livro 初級
+const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
 const nLessons = READY.length
 const readyList = READY.join(', ')
 const nChapters = KCHAPTERS.filter(c => c.ready).length

@@ -1,7 +1,7 @@
 # わたしの文法ノート · treino de gramática (Vue 3 + Vite)
 
-Treino interativo baseado no caderno *Dekiru Nihongo Shokyū – Watashi no Bunpō Nōto*.
-Lições ativas: **8** (大切な人) e **9** (好きなこと).
+Treino interativo baseado nos cadernos *Watashi no Bunpō Nōto* da série *Dekiru Nihongo*.
+Livros de gramática: **A1–A2** (できる日本語 初級, lições 1 a 15 prontas) e **A2–B1** (できる日本語 初中級, estrutura pronta, sem lições ainda).
 
 ## Como rodar
 
@@ -32,13 +32,18 @@ Abra o endereço do `preview` e, no Chrome/Edge, use o ícone de instalar na bar
 ```
 src/
   App.vue                     # layout, menu lateral e navegação entre telas
+  books/                      # livros de gramática (um por pasta)
+    index.js                  # registro dos livros (BOOKS) e carregamento sob demanda (loadBook)
+    shokyu/                   # できる日本語 初級
+    shochukyu/                # できる日本語 初中級 (A2–B1)
   components/
-    SideMenu.vue              # lista das 15 lições (só as de READY ficam ativas)
+    SideMenu.vue              # menu lateral: livros, seletor A1–A2 / A2–B1 e lista das lições
     LessonPage.vue            # "Resumo de gramática" + "Hora de praticar"
     GrammarDrill.vue          # treino de conjugação
     SentenceBuilder.vue       # criar frases (blocos ou escrever)
     KanaInput.vue             # campo com conversão romaji → hiragana/katakana
-  data/                       # conteúdo: lições, gramática, verbos/adjetivos, frases
+  data/                       # o que não pertence a um livro de gramática: kanji e verbos extras do 活用
+  i18n/                       # interface (locales/) e traduções do conteúdo (content/<idioma>/<livro>/)
   utils/                      # conjugação, romaji → kana, perguntas, rubi (furigana)
 ```
 
@@ -57,7 +62,8 @@ A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e exp
 
 O menu lateral tem um seletor de livros (**文法** e **漢字**):
 
-- **わたしの文法ノート** (gramática): lições 1 a 15 prontas, com 3 partes, lacunas e criação de frases.
+- **わたしの文法ノート** (gramática): dois livros, escolhidos no seletor **A1–A2 / A2–B1** acima da lista de lições.
+  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com 3 partes, lacunas e criação de frases; o A2–B1 (初中級) ainda não tem lições.
 - **漢字 hop! step! jump! 初級I** (kanji): capítulos 0 a 9 do sumário do livro, todos prontos (116 kanji), cada um com
   3 seções (`ch0` a `ch9` em `src/data/kanji.js`). As seções dos capítulos 1 a 9 são um agrupamento próprio do app.
 
@@ -71,25 +77,39 @@ Treinos de kanji (`KanjiDrill.vue`): kanji → leitura, ler palavras (digitando 
 O terceiro botão do menu lateral (**練習**) abre o treino misto: escolha um intervalo de lições (ex.: 1 a 5), os tipos de
 exercício (conjugar digitando, traduzir frase digitando, completar a lacuna) e a quantidade de questões. Ao final há o
 resultado por lição, a lista do que errou e o botão para refazer só os erros. O código está em `src/components/PracticeMix.vue`
-e usa os mesmos dados dos treinos por lição (`blanks.js`, `sentences.js`, `drillConfig.js`).
+e usa os mesmos dados dos treinos por lição (`blanks.js`, `sentences.js`, `drillConfig.js`). Cada sessão usa um livro só,
+escolhido no topo da configuração.
 
 ## Partes de cada lição
 
-Cada lição tem **3 partes**, como no livro (abas na página da lição). Ao escolher uma parte, os dois treinos praticam só ela. Os nomes das partes são um agrupamento próprio do app (ver `src/data/grammar.js`):
+Cada lição tem **3 partes**, como no livro (abas na página da lição). Ao escolher uma parte, os dois treinos praticam só ela. Os nomes das partes são um agrupamento próprio do app. Os arquivos abaixo existem em cada pasta de livro (`src/books/<livro>/`):
 
-- `src/data/sentences.js`: cada frase tem `t` (índice da parte, de 0 a 2).
-- `src/data/blanks.js`: exercícios de completar a lacuna, `[parte, frase com ＿, alternativas, resposta, tradução, explicação]`.
-- `src/data/cues.js`: exercícios "Palavras-chave → frase" (`[parte, palavras, frase em blocos separados por /, tradução]`, com furigana `漢字《かんじ》`).
-- `src/utils/numbers.js`: motor de leitura de números e contadores (歳, 月日, 時分, 円, 階, 枚, 人, 匹, 回, 冊, 本, 杯, 時間) e o mapa de quais categorias cada lição/parte treina.
-- `src/components/ExtraDrill.vue`: tela dos dois treinos acima (também disponíveis como tipos no treino misto).
-- `src/data/drillConfig.js`: o que cada parte mistura em "Treinar a gramática" (conjugação e/ou lacuna; `conj` pode ser um texto ou uma lista de tipos).
+- `grammar.js`: resumo de gramática, 3 partes por lição.
+- `sentences.js`: cada frase tem `t` (índice da parte, de 0 a 2).
+- `blanks.js`: exercícios de completar a lacuna, `[parte, frase com ＿, alternativas, resposta, tradução, explicação]`.
+- `cues.js`: exercícios "Palavras-chave → frase" (`[parte, palavras, frase em blocos separados por /, tradução]`, com furigana `漢字《かんじ》`).
+- `numbers.js`: quais categorias de números e contadores cada lição/parte treina. O motor de leitura (歳, 月日, 時分, 円, 階, 枚, 人, 匹, 回, 冊, 本, 杯, 時間) fica em `src/utils/numbers.js`.
+- `drillConfig.js`: o que cada parte mistura em "Treinar a gramática" (conjugação e/ou lacuna; `conj` pode ser um texto ou uma lista de tipos) e, em `GEN`, as lições que usam um gerador de questões especial.
+- `index.js`: junta tudo isso num objeto só, carregado quando o livro é aberto.
+
+`src/components/ExtraDrill.vue` é a tela dos treinos de números e palavras-chave (também disponíveis como tipos no treino misto).
+Nenhum componente conhece números de lição: o que muda de lição para lição está na configuração do livro, lida por `src/utils/drillSetup.js`.
 
 ## Adicionar uma nova lição
 
-1. `src/data/lessons.js`: acrescente o número em `READY`.
-2. `src/data/grammar.js`: acrescente a lição em `GRAMMAR_ALL` com 3 partes.
-3. `src/data/sentences.js` (registre em `SENTENCES`), `blanks.js` e `drillConfig.js`: frases (`c` = blocos `[kanji, leitura]`), lacunas e configuração por parte.
-4. `src/utils/questions.js`: se a lição tiver um treino de conjugação próprio, crie `make10` e
-   ligue em `makeQuestion` (e as opções em `GrammarDrill.vue`).
+Tudo dentro da pasta do livro (`src/books/<livro>/`). No 初中級, os arquivos de conteúdo ainda não existem: crie-os no mesmo formato do 初級 e ligue-os em `index.js`.
+
+1. `lessons.js`: o título da lição em `LESSONS` e o número em `READY`.
+2. `grammar.js`: a lição com 3 partes.
+3. `sentences.js`, `blanks.js` e `drillConfig.js`: frases (`c` = blocos `[kanji, leitura]`), lacunas e configuração por parte. Opcionais: `cues.js` e `numbers.js`.
+4. Traduções: os textos em português do conteúdo, em `src/i18n/content/<idioma>/<livro>/`.
+5. Se a lição precisar de um treino de conjugação próprio, crie o gerador em `src/utils/questions.js` (registre em `GENS`),
+   as opções dele em `GEN_UI` (`src/utils/drillSetup.js`) e aponte a lição para ele em `GEN`, no `drillConfig.js` do livro.
+
+## Adicionar um livro
+
+1. Crie `src/books/<id>/lessons.js` e `src/books/<id>/index.js` (veja `shochukyu/`, que começa vazio).
+2. Registre o livro em `BOOKS` (`src/books/index.js`): `id`, nome curto do seletor, título e `load`.
+3. Crie `src/i18n/content/<idioma>/<id>/index.js` e importe-o em `src/i18n/content/<idioma>/index.js`.
 
 Furigana nos textos: escreva `漢字《かんじ》` e o componente converte em `<ruby>`.

@@ -289,3 +289,6 @@ button.wait:disabled { cursor: progress; opacity: .55; } /* "Próximo" esperando
 /* link para a página de revisão (fora do app) no menu lateral */
 .revlink { border: 1.5px solid var(--line); border-radius: 10px; text-decoration: none; font-size: 1rem; }
 .revlink:hover { border-color: var(--accent); }
+/* livro de gramática (初級 · 初中級) no menu lateral, acima da lista de lições */
+aside .seg.lvl { margin: 4px 8px 12px; }
+aside .seg.lvl button { padding: 7px 0; font-size: .95rem; }
