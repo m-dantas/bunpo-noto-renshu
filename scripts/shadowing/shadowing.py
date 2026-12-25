@@ -10,6 +10,11 @@ Uso:
   python scripts/shadowing/shadowing.py check  <dados>
   python scripts/shadowing/shadowing.py sync   <dados> <pasta_mp3> [u1s01 ...]
   python scripts/shadowing/shadowing.py review <dados> <pasta_mp3> [u1s01 ...]
+  python scripts/shadowing/shadowing.py setup  <dados>
+  python scripts/shadowing/shadowing.py upload <dados> <pasta_mp3> [u1s01 ...]
+
+setup/upload leem SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY de <dados>/.env (segredo, fora do git).
+No bucket: index.json (lista das sections), json/u1s01.json, json/notes-u1.json, audio/01.mp3.
 """
 import html
 import json
@@ -301,9 +306,80 @@ au.ontimeupdate=()=>{{if(stop&&au.currentTime>=stop){{au.pause();stop=null}}}};
         print(out)
 
 
+# ---------- supabase ----------
+BUCKET = 'shadowing'
+
+
+def supabase(data):
+    env = Path(data) / '.env'
+    kv = dict(re.findall(r'^\s*([A-Z_]+)\s*=\s*(.*?)\s*$', env.read_text(encoding='utf-8-sig'), re.M))
+    url, key = kv.get('SUPABASE_URL', '').rstrip('/'), kv.get('SUPABASE_SERVICE_ROLE_KEY', '')
+    if not url.startswith('https://') or not key:
+        sys.exit(f'preencha SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em {env}')
+
+    def call(method, path, body=None, ctype='application/json', extra=None):
+        import urllib.request
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        req = urllib.request.Request(f'{url}/storage/v1/{path}', data=body, method=method, headers={
+            'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': ctype, **(extra or {})})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read() or b'null')
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode(errors='replace')
+    return call
+
+
+def setup(data):
+    call = supabase(data)
+    conf = {'id': BUCKET, 'name': BUCKET, 'public': False, 'file_size_limit': 20 * 1024 * 1024,
+            'allowed_mime_types': ['application/json', 'audio/mpeg']}
+    st, res = call('POST', 'bucket', conf)
+    if st >= 400 and 'already exists' in str(res).lower():
+        st, res = call('PUT', f'bucket/{BUCKET}', conf)
+    print(st, res)
+    st, b = call('GET', f'bucket/{BUCKET}')
+    print('bucket:', b.get('id') if isinstance(b, dict) else b, '| público:', b.get('public') if isinstance(b, dict) else '?')
+
+
+def upload(data, audio, *names):
+    data, call = Path(data), supabase(data)
+
+    def put(path, body, ctype):
+        st, res = call('POST', f'object/{BUCKET}/{path}', body, ctype, {'x-upsert': 'true', 'cache-control': '3600'})
+        print(' ', 'ok ' if st < 300 else f'ERRO {st}', path, '' if st < 300 else res)
+        if st >= 300:
+            sys.exit(1)
+
+    files = sections(data, names)
+    units = set()
+    for f in files:
+        sec = load(f)
+        units.add(sec['unit'])
+        put(f'json/{f.name}', f.read_bytes(), 'application/json')
+        put(f'audio/{sec["track"]:02}.mp3', mp3(audio, sec).read_bytes(), 'audio/mpeg')
+    for u in sorted(units):
+        nf = data / 'json' / f'notes-u{u}.json'
+        if nf.exists():
+            put(f'json/{nf.name}', nf.read_bytes(), 'application/json')
+    # o índice sempre lista tudo o que existe na pasta de dados (e já foi enviado em algum momento)
+    index = {'book': 'shochukyu', 'title': 'シャドーイング 初中級', 'units': []}
+    for f in sections(data, ()):
+        sec = load(f)
+        unit = next((u for u in index['units'] if u['unit'] == sec['unit']), None)
+        if not unit:
+            unit = {'unit': sec['unit'], 'notes': (data / 'json' / f'notes-u{sec["unit"]}.json').exists(), 'sections': []}
+            index['units'].append(unit)
+        first = sec['items'][0]['lines'][0]
+        unit['sections'].append({'section': sec['section'], 'track': sec['track'], 'items': len(sec['items']),
+                                 'preview': RUBY.sub(r'\1', NOTE.sub('', first['jp']))})
+    put('index.json', json.dumps(index, ensure_ascii=False, indent=1).encode(), 'application/json')
+
+
 if __name__ == '__main__':
     cmd, *args = sys.argv[1:] or ['-h']
-    cmds = {'render': render, 'check': check, 'sync': sync, 'review': review}
+    cmds = {'render': render, 'check': check, 'sync': sync, 'review': review, 'setup': setup, 'upload': upload}
     if cmd not in cmds:
         print(__doc__)
         sys.exit(0 if cmd == '-h' else 1)
