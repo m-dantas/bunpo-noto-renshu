@@ -2,11 +2,13 @@
 
 A pasta de dados (privada, fora do git) tem:
   pages/b024.png ...   páginas do livro, pelo número impresso
+  src/u2s01.txt ...    transcrição no formato compacto (vira json com o comando build)
   json/u1s01.json ...  uma section por arquivo (formato no README desta pasta)
   review/              páginas locais de conferência (geradas)
 
 Uso:
   python scripts/shadowing/shadowing.py render <livro.pdf> <dados> 24 25
+  python scripts/shadowing/shadowing.py build  <dados> [u2s01 ...]
   python scripts/shadowing/shadowing.py check  <dados>
   python scripts/shadowing/shadowing.py sync   <dados> <pasta_mp3> [u1s01 ...]
   python scripts/shadowing/shadowing.py review <dados> <pasta_mp3> [u1s01 ...]
@@ -59,6 +61,51 @@ def render(pdf, data, *pages):
     for p in map(int, pages):
         doc[p - PDF_OFFSET].get_pixmap(dpi=200).save(out / f'b{p:03}.png')
         print('página', p)
+
+
+# ---------- build ----------
+# Formato compacto de transcrição (src/uNsMM.txt), mais rápido de digitar que o JSON:
+#   @ unit section track pagJP pagTR [pag_notas]
+#   # n [C|D|F]                     diálogo n e a marca de estilo
+#   S cena jp | en | pt              cena (opcional), ex.: 書店《しょてん》で | At a Bookstore | Na livraria
+#   A jp | en | pt                   uma fala (A ou B); notas como [5] no jp
+# Gera json/uNsMM.json sem tempos (o sync preenche). Não sobrescreve uma section que já tem tempos.
+def build(data, *names):
+    data = Path(data)
+    for src in sorted((data / 'src').glob('u*s*.txt')):
+        if names and src.stem not in names:
+            continue
+        sec, it = None, None
+        for n, raw in enumerate(src.read_text(encoding='utf-8').splitlines(), 1):
+            ln = raw.strip()
+            if not ln or ln.startswith('//'):
+                continue
+            try:
+                if ln.startswith('@'):
+                    p = list(map(int, ln[1:].split()))
+                    sec = {'unit': p[0], 'section': p[1], 'track': p[2], 'pages': p[3:5]}
+                    if len(p) > 5:
+                        sec['notes_page'] = p[5]
+                    sec['items'] = []
+                elif ln.startswith('#'):
+                    p = ln[1:].split()
+                    it = {'n': int(p[0]), 'style': p[1] if len(p) > 1 else None, 'lines': []}
+                    sec['items'].append(it)
+                else:
+                    who, rest = ln.split(' ', 1)
+                    jp, en, pt = [x.strip() for x in rest.split('|')]
+                    if who == 'S':
+                        it['scene'] = {'jp': jp, 'en': en, 'pt': pt}
+                    else:
+                        it['lines'].append({'who': who, 'jp': jp, 'en': en, 'pt': pt})
+            except (ValueError, TypeError, IndexError) as e:
+                sys.exit(f'{src.name}:{n}: linha inválida ({e}): {ln}')
+        out = data / 'json' / f"u{sec['unit']}s{sec['section']:02}.json"
+        if out.exists() and load(out).get('sync'):
+            print(out.stem, 'já tem tempos: não sobrescrevi (apague o json para refazer)')
+            continue
+        save(out, sec)
+        print(out.stem, len(sec['items']), 'diálogos')
 
 
 # ---------- check ----------
@@ -382,7 +429,7 @@ def upload(data, audio, *names):
 
 if __name__ == '__main__':
     cmd, *args = sys.argv[1:] or ['-h']
-    cmds = {'render': render, 'check': check, 'sync': sync, 'review': review, 'setup': setup, 'upload': upload}
+    cmds = {'render': render, 'build': build, 'check': check, 'sync': sync, 'review': review, 'setup': setup, 'upload': upload}
     if cmd not in cmds:
         print(__doc__)
         sys.exit(0 if cmd == '-h' else 1)

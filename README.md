@@ -99,7 +99,7 @@ Textos (JSON) e áudios (MP3) ficam num bucket **privado** do Supabase (`shadowi
 - Player: toca diálogo a diálogo ou fala a fala, velocidade, repetir, pausa para repetir, esconder japonês/furigana/tradução,
   notas e o seletor **Passo 1–5** (o método do livro), que ajusta os controles.
 - Ferramentas (`scripts/shadowing/shadowing.py`, rodam na pasta privada de dados, fora do repositório):
-  `render` (páginas do PDF em PNG), `check` (valida furigana, ordem, notas), `sync` (tempos das falas no MP3),
+  `render` (páginas do PDF em PNG), `build` (transcrição em texto compacto → JSON), `check` (valida furigana, ordem, notas), `sync` (tempos das falas no MP3),
   `review` (página local de revisão), `setup` (cria o bucket) e `upload` (envia JSON, áudios, notas, guia e índice).
   A chave secreta do Supabase fica só no `.env` da pasta de dados.
 
