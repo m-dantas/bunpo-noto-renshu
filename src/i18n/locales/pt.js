@@ -213,7 +213,7 @@ export default {
       shimatta: 'arrependimento',
       ato: 'depois de',
       itadake: 'pedido muito educado',
-      mashouka: 'oferecer ajuda',
+      mashouka: 'oferecer ajuda / decidir juntos',
       soudayo: 'parece que vai',
       oku: 'fazer de antemão / deixar como está',
       teageru: 'fazer para alguém',

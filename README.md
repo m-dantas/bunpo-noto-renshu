@@ -1,7 +1,7 @@
 # わたしの文法ノート · treino de gramática (Vue 3 + Vite)
 
 Treino interativo baseado nos cadernos *Watashi no Bunpō Nōto* da série *Dekiru Nihongo*.
-Livros de gramática: **A1–A2** (できる日本語 初級, lições 1 a 15 prontas) e **A2–B1** (できる日本語 初中級, lições 1 a 3 prontas; as outras entram aos poucos).
+Livros de gramática: **A1–A2** (できる日本語 初級, lições 1 a 15 prontas) e **A2–B1** (できる日本語 初中級, lições 1 a 15 prontas).
 
 ## Como rodar
 
@@ -82,8 +82,8 @@ A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e exp
 O menu lateral tem um seletor de livros (**文法** e **漢字**):
 
 - **わたしの文法ノート** (gramática): dois livros, escolhidos no seletor **A1–A2 / A2–B1** acima da lista de lições.
-  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com lacunas e criação de frases; o A2–B1 (初中級) tem as lições 1 a 3 (os 15 títulos já aparecem no menu, as que faltam ficam desativadas).
-  No 初中級, cada lição tem as 2 partes do livro (as スモールトピック, como 1.1 e 1.2), com a gramática que a ポイント一覧 do livro atribui a cada uma; explicações e exemplos são escritos para este app.
+  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com lacunas e criação de frases; o A2–B1 (初中級) também tem as lições 1 a 15.
+  No 初中級, cada lição tem as 2 partes do livro (as スモールトピック, como 1.1 e 1.2), com a gramática que a ポイント一覧 do livro principal (本冊) atribui a cada uma. O caderno わたしの文法ノート complementa: confirma os itens de cada lição e traz as comparações entre usos parecidos (〜たら, 〜そうです, 〜ておきます, 〜られます, 〜ために…), que viram tabelas e lacunas de "qual é este uso?". Explicações, exemplos e exercícios são escritos para este app.
 - **漢字 hop! step! jump! 初級I** (kanji): capítulos 0 a 9 do sumário do livro, todos prontos (116 kanji), cada um com
   3 seções (`ch0` a `ch9` em `src/data/kanji.js`). As seções dos capítulos 1 a 9 são um agrupamento próprio do app.
 

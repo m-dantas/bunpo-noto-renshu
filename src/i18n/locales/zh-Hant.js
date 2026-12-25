@@ -265,7 +265,7 @@ export default {
       "shimatta": "遺憾、後悔",
       "ato": "……之後",
       "itadake": "非常禮貌的請求",
-      "mashouka": "主動提出幫忙",
+      "mashouka": "主動提出幫忙／一起商量",
       "soudayo": "看樣子要",
       "oku": "事先做好 / 保持原狀",
       "teageru": "為別人做",

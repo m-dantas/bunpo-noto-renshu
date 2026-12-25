@@ -211,7 +211,7 @@ export default {
       shimatta: 'regret',
       ato: 'after',
       itadake: 'very polite request',
-      mashouka: 'offering help',
+      mashouka: 'offering help / deciding together',
       soudayo: 'looks like it will',
       oku: 'do in advance / leave as is',
       teageru: 'do for someone',
