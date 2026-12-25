@@ -7,11 +7,12 @@ import { LESSONS as L1, READY as R1 } from './shokyu/lessons'
 import { LESSONS as L2, READY as R2 } from './shochukyu/lessons'
 
 export const BOOKS = [
-  // name: rótulo curto do seletor (o nível, mais fácil de reconhecer que o nome do livro)
-  { id: 'shokyu', name: 'A1–A2', title: 'できる日本語 初級 · A1–A2', lessons: L1, ready: R1, load: () => import('./shokyu/index.js') },
-  { id: 'shochukyu', name: 'A2–B1', title: 'できる日本語 初中級 · A2–B1', lessons: L2, ready: R2, load: () => import('./shochukyu/index.js') },
+  // name: rótulo curto do seletor (o nível, mais fácil de reconhecer que o nome do livro); slug: o livro na URL
+  { id: 'shokyu', slug: 'a1-a2', name: 'A1–A2', title: 'できる日本語 初級 · A1–A2', lessons: L1, ready: R1, load: () => import('./shokyu/index.js') },
+  { id: 'shochukyu', slug: 'a2-b1', name: 'A2–B1', title: 'できる日本語 初中級 · A2–B1', lessons: L2, ready: R2, load: () => import('./shochukyu/index.js') },
 ]
 export const bookOf = id => BOOKS.find(b => b.id === id) || BOOKS[0]
+export const bookBySlug = slug => BOOKS.find(b => b.slug === slug)
 
 // livro que a pessoa está estudando: compartilhado entre o menu 文法 e o treino misto, e salvo no
 // aparelho para abrir sempre nele

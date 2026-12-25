@@ -1,5 +1,6 @@
 <script setup>
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import SideMenu from './components/SideMenu.vue'
 import TopicNav from './components/TopicNav.vue'
 import LessonPage from './components/LessonPage.vue'
@@ -13,24 +14,36 @@ import ConjPractice from './components/ConjPractice.vue'
 import ConjRules from './components/ConjRules.vue'
 import FormDrill from './components/FormDrill.vue'
 import HomePage from './components/HomePage.vue'
-import { BOOKS, bookOf, loadBook, currentBook } from './books'
+import { BOOKS, bookOf, bookBySlug, loadBook, currentBook } from './books'
+import { bookPath, kanjiPath, conjPath, partOf } from './router'
 import { KCHAPTERS } from './data/kanji'
 import { useI18n } from 'vue-i18n'
 import { tc } from './i18n'
 
 const { t, locale } = useI18n()
 
-const book = ref('home') // home | bunpo | kanji | conj | mix
-const view = ref('home') // home | menu | drill | build | num | cue | kdrill
-const cur = ref(null) // lição (bunpo) ou capítulo (kanji)
-const tab = ref(0) // parte/seção (0..n) ou 'all'
-const kmode = ref('reading')
-const conjTab = ref('practice') // 活用: practice | form | rules
+// Onde você está vem da URL (src/router.js); as ações abaixo só navegam
+const route = useRoute(), router = useRouter()
+const P = x => (x === undefined || x === '' ? null : x) // parâmetro opcional ausente
+const book = computed(() => (['bunpo', 'kanji', 'conj', 'mix'].includes(route.name) ? route.name : 'home')) // home | bunpo | kanji | conj | mix
+const cur = computed(() => { // lição (bunpo) ou capítulo (kanji)
+  const x = book.value === 'bunpo' ? P(route.params.lesson) : book.value === 'kanji' ? P(route.params.chapter) : null
+  return x == null ? null : +x
+})
+const tab = computed(() => partOf(P(route.params.part))) // parte/seção (0..n) ou 'all'
+const view = computed(() => { // home | menu | drill | build | num | cue | kdrill
+  if (cur.value == null) return 'home'
+  const m = P(route.params.mode)
+  return !m ? 'menu' : book.value === 'kanji' ? 'kdrill' : m
+})
+const kmode = computed(() => (book.value === 'kanji' && P(route.params.mode)) || 'reading')
+const conjTab = computed(() => P(route.params.tab) || 'practice') // 活用: practice | form | rules
 const open = ref(false) // gaveta do menu (celular)
-const mem = {} // onde você estava em cada livro (ao trocar de livro, volta para lá)
 
-// livro de gramática escolhido (A1–A2, A2–B1…; salvo no aparelho) e o conteúdo dele, carregado sob demanda
+// livro de gramática escolhido (A1–A2, A2–B1…; salvo no aparelho) e o conteúdo dele, carregado sob demanda.
+// Uma URL de livro (/a2-b1/…) também escolhe o livro.
 const gbook = currentBook
+watch(() => route.params.book, slug => { const b = slug && bookBySlug(slug); if (b) gbook.value = b.id }, { immediate: true })
 const bdata = shallowRef(null)
 const bfail = ref(false)
 watch(gbook, async id => {
@@ -38,7 +51,12 @@ watch(gbook, async id => {
   try { const d = await loadBook(id); if (id === gbook.value) bdata.value = d } catch (e) { bfail.value = true }
 }, { immediate: true })
 const ready = computed(() => !!bdata.value && bdata.value.id === gbook.value) // conteúdo do livro atual já carregado
+
+// onde você estava em cada livro (ao trocar de livro, volta para lá): a página da lição/capítulo, sem o treino
+const mem = {}
 const memKey = b => (b === 'bunpo' ? 'bunpo:' + gbook.value : b)
+const pagePath = () => (book.value === 'bunpo' ? bookPath(gbook.value, cur.value, tab.value) : book.value === 'kanji' ? kanjiPath(cur.value, tab.value) : route.fullPath)
+watch(() => route.fullPath, () => { mem[memKey(book.value)] = pagePath() }, { immediate: true })
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches
 
@@ -76,35 +94,37 @@ const crumb = computed(() => {
 
 // Troca de livro: o menu NÃO fecha (você ainda vai escolher a lição). Só fecha em Início, Conjugação e Treino misto,
 // que não têm lista. Voltando a um livro, você retorna à lição em que estava.
+const startOf = b => mem[memKey(b)] || { bunpo: bookPath(gbook.value), kanji: kanjiPath(), conj: conjPath(), mix: '/renshu' }[b] || '/'
 function setBook(b) {
-  if (b !== book.value) {
-    mem[memKey(book.value)] = { cur: cur.value, tab: tab.value }
-    book.value = b
-    restore()
-  }
+  if (b !== book.value) router.push(startOf(b))
   if (b === 'home' || b === 'mix' || b === 'conj') open.value = false
 }
 // vindo dos cartões da página inicial: no celular já abre a lista de lições
 function openBook(b) {
-  setBook(b)
-  if (isMobile() && (b === 'bunpo' || b === 'kanji') && cur.value == null) open.value = true
-}
-function restore() {
-  const m = mem[memKey(book.value)]
-  cur.value = m ? m.cur : null
-  tab.value = m ? m.tab : 0
-  view.value = cur.value == null ? 'home' : 'menu'
-  window.scrollTo(0, 0)
+  const to = startOf(b)
+  router.push(to)
+  if (isMobile() && (b === 'bunpo' || b === 'kanji') && to === { bunpo: bookPath(gbook.value), kanji: kanjiPath() }[b]) open.value = true
 }
 // troca de livro de gramática (A1–A2 ↔ A2–B1): o menu continua aberto, para escolher a lição
 function setGbook(id) {
-  if (id === gbook.value) return
-  mem[memKey('bunpo')] = { cur: cur.value, tab: tab.value }
-  gbook.value = id
-  restore()
+  if (id !== gbook.value) router.push(mem['bunpo:' + id] || bookPath(id))
 }
-function select(n) { cur.value = n; tab.value = 0; view.value = 'menu'; open.value = false; window.scrollTo(0, 0) }
-function go(v, mode) { view.value = v; if (mode) kmode.value = mode }
+function select(n) {
+  router.push(book.value === 'bunpo' ? bookPath(gbook.value, n) : kanjiPath(n))
+  open.value = false
+}
+// parte/seção da lição ou capítulo (abas e navegação lateral)
+const setTab = n => router.push(book.value === 'bunpo' ? bookPath(gbook.value, cur.value, n) : kanjiPath(cur.value, n))
+// abre um treino (v: drill | build | num | cue | kdrill; mode: o treino de kanji)
+const go = (v, mode) => router.push(book.value === 'bunpo' ? bookPath(gbook.value, cur.value, tab.value, v) : kanjiPath(cur.value, tab.value, mode))
+// "voltar à lição" de dentro de um treino: se você veio da lição, é o mesmo que o voltar do navegador
+// (assim o histórico não acumula idas e vindas); se abriu o treino por um link, vai para a lição
+function back() {
+  const to = pagePath()
+  if (window.history.state && window.history.state.back === to) router.back()
+  else router.replace(to)
+}
+const setConj = m => router.push(conjPath(m))
 
 // gaveta: trava a rolagem do fundo e fecha com Esc
 watch(open, v => { document.body.style.overflow = v && isMobile() ? 'hidden' : '' })
@@ -122,7 +142,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <SideMenu :open="open" :current="cur" :book="book" :items="items" :books="BOOKS" :gbook="gbook" @select="select" @book="setBook" @gbook="setGbook" @close="open = false" />
   <div class="wrap">
     <div class="topics-col">
-      <TopicNav v-if="view === 'menu' && labels.length > 1 && book !== 'home' && book !== 'mix' && book !== 'conj'" v-model:tab="tab" :labels="labels" :title="t(book === 'bunpo' ? 'app.parts' : 'app.sections')" />
+      <TopicNav v-if="view === 'menu' && labels.length > 1 && book !== 'home' && book !== 'mix' && book !== 'conj'" :tab="tab" :labels="labels" :title="t(book === 'bunpo' ? 'app.parts' : 'app.sections')" @update:tab="setTab" />
     </div>
     <main>
       <h1>{{ heading }}</h1>
@@ -132,7 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <PracticeMix v-else-if="book === 'mix'" :key="'mix-' + locale" />
       <template v-else-if="book === 'conj'">
         <div class="modes" role="tablist" :aria-label="t('conj.name')">
-          <button v-for="m in ['practice', 'form', 'rules']" :key="m" type="button" role="tab" :aria-selected="conjTab === m" :class="{ on: conjTab === m }" @click="conjTab = m">{{ t('rules.tab.' + m) }}</button>
+          <button v-for="m in ['practice', 'form', 'rules']" :key="m" type="button" role="tab" :aria-selected="conjTab === m" :class="{ on: conjTab === m }" @click="setConj(m)">{{ t('rules.tab.' + m) }}</button>
         </div>
         <!-- v-show: trocar para as regras no meio do treino não perde a sessão -->
         <ConjPractice v-show="conjTab === 'practice'" :key="'conj-' + locale" />
@@ -142,12 +162,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <p v-else-if="view === 'home'">{{ t(book !== 'bunpo' ? 'app.chooseChapter' : items.length ? 'app.chooseLesson' : 'app.bookSoon') }}</p>
       <!-- livro de gramática: espera o conteúdo do livro carregar -->
       <p v-else-if="book === 'bunpo' && !ready" :class="{ bad: bfail }">{{ t(bfail ? 'app.loadFail' : 'app.loading') }}</p>
-      <LessonPage v-else-if="view === 'menu' && book === 'bunpo'" :key="gbook" v-model:tab="tab" :data="bdata" :lesson="cur" @go="go" />
-      <ChapterPage v-else-if="view === 'menu'" v-model:tab="tab" :chapter="cur" @go="go" />
-      <GrammarDrill v-else-if="view === 'drill'" :key="'drill-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="view = 'menu'" />
-      <SentenceBuilder v-else-if="view === 'build'" :key="'build-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="view = 'menu'" />
-      <ExtraDrill v-else-if="view === 'num' || view === 'cue'" :key="view + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" :kind="view" @back="view = 'menu'" />
-      <KanjiDrill v-else :key="'k-' + locale" :chapter="cur" :section="topic" :mode="kmode" @back="view = 'menu'" />
+      <LessonPage v-else-if="view === 'menu' && book === 'bunpo'" :key="gbook" :tab="tab" @update:tab="setTab" :data="bdata" :lesson="cur" @go="go" />
+      <ChapterPage v-else-if="view === 'menu'" :tab="tab" @update:tab="setTab" :chapter="cur" @go="go" />
+      <GrammarDrill v-else-if="view === 'drill'" :key="'drill-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="back" />
+      <SentenceBuilder v-else-if="view === 'build'" :key="'build-' + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" @back="back" />
+      <ExtraDrill v-else-if="view === 'num' || view === 'cue'" :key="view + gbook + locale" :data="bdata" :lesson="cur" :topic="topic" :kind="view" @back="back" />
+      <KanjiDrill v-else :key="'k-' + locale" :chapter="cur" :section="topic" :mode="kmode" @back="back" />
     </main>
   </div>
 </template>

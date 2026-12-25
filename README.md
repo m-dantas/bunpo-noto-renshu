@@ -47,6 +47,25 @@ src/
   utils/                      # conjugação, romaji → kana, perguntas, rubi (furigana)
 ```
 
+## Rotas (endereços)
+
+Cada tela tem um endereço (vue-router em modo hash, `src/router.js`): o botão voltar do celular volta de tela, recarregar
+continua no mesmo lugar e dá para guardar ou mandar o link de uma lição. Não há `<RouterView>`: o `App.vue` lê a rota e
+mostra a tela certa. O modo hash (`/#/…`) funciona em qualquer hospedagem e não precisa de configuração no PWA.
+
+| Endereço | Tela |
+|---|---|
+| `#/` | início |
+| `#/a1-a2`, `#/a2-b1` | lista de lições do livro (o livro do link passa a ser o livro salvo) |
+| `#/a1-a2/8`, `#/a1-a2/8/p2`, `#/a1-a2/8/all` | lição: parte 1, parte 2, tudo |
+| `#/a1-a2/8/p2/drill` | treino da parte (`drill`, `build`, `cue`, `num`) |
+| `#/kanji/3`, `#/kanji/3/s2`, `#/kanji/3/s2/reading` | capítulo de kanji, seção e treino |
+| `#/katsuyo`, `#/katsuyo/form`, `#/katsuyo/rules` | 活用: treino, por tabela, regras |
+| `#/renshu` | treino misto |
+
+Endereços que não existem (lição ainda não pronta, parte a mais, caminho desconhecido) levam à lista do livro ou ao início.
+O "voltar à lição" de dentro de um treino usa o voltar do navegador quando você veio da lição, para o histórico não acumular idas e vindas.
+
 ## Menu no celular
 
 No celular há uma barra fixa no topo (☰ e o lugar onde você está). O menu abre como gaveta com fundo escurecido (toque fora,
