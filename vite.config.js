@@ -29,6 +29,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'], // o app inteiro fica disponível offline
         // /revisao/<livro>/: páginas estáticas à parte (public/revisao): não cair no index.html do app
         navigateFallbackDenylist: [/^\/revisao/],
+        importScripts: ['push-sw.js'], // lembretes do shadowing (public/push-sw.js)
         runtimeCaching: [
           // A fonte Zen Maru Gothic vem do Google Fonts: é guardada no primeiro acesso
           { urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i, handler: 'StaleWhileRevalidate', options: { cacheName: 'google-fonts-css' } },

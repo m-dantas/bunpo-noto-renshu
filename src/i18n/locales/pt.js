@@ -552,6 +552,21 @@ export default {
     "unitSum": "{m} de {n} dominadas · {s} começadas",
     "nextIs": "Próximo: Passo {n}"
   },
+  "push": {
+    "title": "Lembretes",
+    "lead": "Avisos no celular às 8h e às 20h, só quando você ainda não bateu a meta do dia: de manhã, a meta e a sequência; à noite, “Você ainda não treinou hoje” ou quanto falta.",
+    "notReady": "Os lembretes ainda não foram configurados neste site (falta a chave VITE_VAPID_PUBLIC_KEY).",
+    "unsupported": "Este navegador não aceita notificações push. No Android, use o Chrome.",
+    "enable": "Ativar lembretes neste aparelho",
+    "on": "Lembretes ativos neste aparelho",
+    "disable": "Desativar",
+    "test": "Enviar aviso de teste",
+    "testSent": "Aviso de teste enviado: deve chegar em alguns segundos.",
+    "noDevice": "Nenhum aparelho inscrito para esta conta.",
+    "denied": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador (cadeado na barra de endereço → Notificações).",
+    "noSw": "Os lembretes só funcionam no app publicado (no modo de desenvolvimento não há service worker).",
+    "fail": "Não deu certo: {msg}"
+  },
   "shadow": {
     "step": "Passo",
     "name": "Shadowing",

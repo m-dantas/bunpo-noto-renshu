@@ -17,17 +17,12 @@ O app compara o que você falou com o texto da fala e dá uma nota (0–100%).
 - No shadowing simultâneo o microfone capta o áudio do livro: usar num modo prova com pausa (o áudio toca a fala, para, você repete) ou exigir fone.
 - Pode errar com sotaque de estudante: a nota só sugere; quem decide "Consegui" continua sendo você.
 
-### 3. Notificações push (Android)
-Lembretes com o app fechado: "Você ainda não treinou hoje" (sequência em risco) e, à noite, "Faltam N min para sua meta".
-- Web Push: permissão no app e assinatura guardada no Supabase (`shadow_settings`).
-- Agendador no Supabase (pg_cron a cada 15 min + Edge Function): confere quem chegou no horário do lembrete e ainda não treinou.
-- Configuração: horário, dias da semana, no máximo 2 avisos por dia. Texto sem conteúdo do livro.
-- vite-plugin-pwa: trocar `generateSW` por `injectManifest` (ou `importScripts`) para o service worker tratar `push` e `notificationclick`.
-
-### 4. Ajustes da meta e da trilha
+### 3. Ajustes da meta e da trilha
 - Dias de treino da semana (folga não quebra a sequência).
 - Passadas por passo da trilha ajustáveis (hoje 1 · 2 · 2 · 3 · 2).
+- Lembretes: escolher os horários (hoje fixos em 8h e 20h) e os dias da semana.
 
 ## Pendências de configuração (não são código)
-- Render: variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e novo deploy.
+- Render: variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_VAPID_PUBLIC_KEY` e novo deploy.
 - Supabase: rodar `scripts/shadowing/progress.sql` (progresso sincronizado entre aparelhos).
+- Lembretes: gerar as chaves, rodar `push-setup.sql` e criar a Edge Function `shadow-push` (passos no README, seção Shadowing).

@@ -54,6 +54,9 @@ src/
   i18n/                       # interface (locales/) e traduções do conteúdo (content/<idioma>/<livro>/)
   shadowing/store.js          # login e leitura do bucket privado no Supabase
   shadowing/progress.js       # progresso do shadowing (aparelho + Supabase)
+  shadowing/push.js           # lembretes: inscrição Web Push do aparelho
+public/push-sw.js             # service worker: mostra o lembrete e abre o app ao tocar
+supabase/functions/shadow-push/  # Edge Function que envia os lembretes (8h e 20h)
   utils/                      # conjugação, romaji → kana, perguntas, rubi (furigana)
 scripts/shadowing/            # ferramentas do conteúdo do shadowing (rodam só no seu computador)
 ```
@@ -113,6 +116,20 @@ Textos (JSON) e áudios (MP3) ficam num bucket **privado** do Supabase (`shadowi
   deixam a section dominada (também dá para marcar à mão). A trilha fica em `shadow_state` (sem tabela nova). Grava no aparelho
   e sincroniza com o Supabase (tabelas de `scripts/shadowing/progress.sql`, cada linha só do dono); sem as tabelas,
   fica só no aparelho. O início e a lista de sections mostram o aviso do dia ("Você ainda não treinou hoje").
+- Lembretes (Web Push, Android/Chrome): ativados em "Meu progresso", por aparelho. Às **8h e às 20h** (no fuso do aparelho),
+  só se a meta do dia ainda não foi batida: de manhã, a meta e a sequência; à noite, "Você ainda não treinou hoje" ou quanto falta.
+  O aparelho se inscreve (`src/shadowing/push.js`) e a inscrição vai para a tabela `shadow_push`; o pg_cron do Supabase chama
+  de hora em hora a Edge Function `supabase/functions/shadow-push/index.ts` (sem dependências: VAPID e criptografia com Web Crypto),
+  que manda o aviso a quem está nas 8h ou 20h locais. O service worker do PWA mostra o aviso (`public/push-sw.js`, via
+  `workbox.importScripts`). Só funciona no app publicado (ou `npm run build && npm run preview`): em desenvolvimento não há service worker.
+  Configuração, uma vez:
+  1. `node scripts/shadowing/push-keys.mjs <pasta de dados>`: gera as chaves VAPID e o `CRON_SECRET` no `.env` da pasta de dados
+     (privados) e o `push-setup.sql` preenchido; mostra só a chave pública.
+  2. Supabase → SQL Editor: rodar `push-setup.sql` (tabela, regra "só o dono", pg_cron e pg_net).
+  3. Supabase → Edge Functions: criar `shadow-push` com o conteúdo de `index.ts`, **sem** "Verify JWT" (o cron entra pelo
+     `x-cron-secret`; o teste do app confere o login dentro da função). Em Secrets: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+     `VAPID_SUBJECT` e `CRON_SECRET`, copiados do `.env` da pasta de dados.
+  4. Build: `VITE_VAPID_PUBLIC_KEY` (a chave pública) no `.env.local` e no Render.
 - Ferramentas (`scripts/shadowing/shadowing.py`, rodam na pasta privada de dados, fora do repositório):
   `render` (páginas do PDF em PNG), `build` (transcrição em texto compacto → JSON), `check` (valida furigana, ordem, notas), `sync` (tempos das falas no MP3),
   `review` (página local de revisão), `setup` (cria o bucket) e `upload` (envia JSON, áudios, notas, guia e índice).

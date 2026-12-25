@@ -658,6 +658,21 @@ export default {
     "unitSum": "已掌握 {m} / {n} · 已開始 {s}",
     "nextIs": "下一步：第 {n} 步"
   },
+  "push": {
+    "title": "提醒",
+    "lead": "每天 8 點和 20 點在手機上提醒，僅在當天目標尚未完成時發送：早上提示目標和連續天數，晚上提示「你今天還沒有練習」或還差多少。",
+    "notReady": "本網站尚未設定提醒（缺少 VITE_VAPID_PUBLIC_KEY）。",
+    "unsupported": "此瀏覽器不支援推播通知。在 Android 上請使用 Chrome。",
+    "enable": "在本裝置開啟提醒",
+    "on": "本裝置已開啟提醒",
+    "disable": "關閉",
+    "test": "傳送測試通知",
+    "testSent": "測試通知已傳送，幾秒內會收到。",
+    "noDevice": "此帳戶沒有已訂閱的裝置。",
+    "denied": "本網站的通知已被封鎖。請在瀏覽器設定中允許（網址列的鎖頭圖示 → 通知）。",
+    "noSw": "提醒只在發布後的應用程式中可用（開發模式下沒有 service worker）。",
+    "fail": "失敗：{msg}"
+  },
   "shadow": {
     "step": "步驟",
     "name": "影子跟讀",

@@ -550,6 +550,21 @@ export default {
     "unitSum": "已掌握 {m} / {n} · 已开始 {s}",
     "nextIs": "下一步：第 {n} 步"
   },
+  "push": {
+    "title": "提醒",
+    "lead": "每天 8 点和 20 点在手机上提醒，仅在当天目标尚未完成时发送：早上提示目标和连续天数，晚上提示“你今天还没有练习”或还差多少。",
+    "notReady": "本网站尚未配置提醒（缺少 VITE_VAPID_PUBLIC_KEY）。",
+    "unsupported": "此浏览器不支持推送通知。在 Android 上请使用 Chrome。",
+    "enable": "在本设备开启提醒",
+    "on": "本设备已开启提醒",
+    "disable": "关闭",
+    "test": "发送测试通知",
+    "testSent": "测试通知已发送，几秒内会收到。",
+    "noDevice": "此账户没有已订阅的设备。",
+    "denied": "本网站的通知已被阻止。请在浏览器设置中允许（地址栏的锁形图标 → 通知）。",
+    "noSw": "提醒只在发布后的应用中可用（开发模式下没有 service worker）。",
+    "fail": "失败：{msg}"
+  },
   "shadow": {
     "step": "步骤",
     "name": "影子跟读",

@@ -550,6 +550,21 @@ export default {
     "unitSum": "{m} of {n} mastered · {s} started",
     "nextIs": "Next: Step {n}"
   },
+  "push": {
+    "title": "Reminders",
+    "lead": "Phone notifications at 8am and 8pm, only when you haven't reached today's goal yet: in the morning, your goal and streak; at night, “You haven't practiced today yet” or how much is left.",
+    "notReady": "Reminders aren't set up on this site yet (VITE_VAPID_PUBLIC_KEY is missing).",
+    "unsupported": "This browser doesn't support push notifications. On Android, use Chrome.",
+    "enable": "Turn on reminders on this device",
+    "on": "Reminders on for this device",
+    "disable": "Turn off",
+    "test": "Send a test notification",
+    "testSent": "Test notification sent: it should arrive in a few seconds.",
+    "noDevice": "No device is subscribed for this account.",
+    "denied": "Notifications are blocked for this site. Allow them in the browser settings (lock icon in the address bar → Notifications).",
+    "noSw": "Reminders only work in the published app (there's no service worker in development mode).",
+    "fail": "It didn't work: {msg}"
+  },
   "shadow": {
     "step": "Step",
     "name": "Shadowing",

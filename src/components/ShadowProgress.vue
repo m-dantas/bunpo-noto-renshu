@@ -1,9 +1,11 @@
 <script setup>
 // Meu progresso no shadowing: hoje e a meta, sequência, calendário das últimas 12 semanas, sections por unit.
 // Dados em src/shadowing/progress.js (aparelho + Supabase).
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { goal, setGoal, todayMin, goalMet, streak, best, days, bySec, mastered, secKey, dayKey, syncState, suggest, trail, dots, nextStep, REQ } from '../shadowing/progress'
+
+import { pushReady, pushSupported, pushOn, pushPerm, checkPush, enablePush, disablePush, testPush } from '../shadowing/push'
 
 const props = defineProps({ index: Object })
 const emit = defineEmits(['select'])
@@ -52,6 +54,18 @@ const units = computed(() => props.index.units.map(u => {
   })
   return { unit: u.unit, secs, mast: secs.filter(x => x.m).length, started: secs.filter(x => x.p > 0 || x.dots !== '○○○○○').length }
 }))
+// lembretes (push): ativar, desativar e testar
+const pBusy = ref(false), pMsg = ref('')
+onMounted(checkPush)
+async function pushAct(fn) {
+  pBusy.value = true; pMsg.value = ''
+  try {
+    const r = await fn()
+    if (fn === testPush) pMsg.value = r?.devices ? t('push.testSent') : t('push.noDevice')
+  } catch (e) {
+    pMsg.value = e?.code === 'denied' ? t('push.denied') : e?.code === 'nosw' ? t('push.noSw') : t('push.fail', { msg: e?.message || e })
+  } finally { pBusy.value = false }
+}
 const ago = d => {
   if (!d) return '—'
   const n = Math.round((new Date(dayKey() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5)
@@ -120,6 +134,24 @@ const ago = d => {
       <label>{{ t('prog.goalMin') }} <input v-model="gMin" type="number" min="1" max="240" inputmode="numeric" @change="saveGoal"> min</label>
     </form>
     <p class="muted small">{{ t('prog.passHelp') }}</p>
+
+    <!-- lembretes -->
+    <h2 class="go">{{ t('push.title') }}</h2>
+    <p class="muted">{{ t('push.lead') }}</p>
+    <p v-if="!pushReady" class="muted small">{{ t('push.notReady') }}</p>
+    <p v-else-if="!pushSupported" class="muted small">{{ t('push.unsupported') }}</p>
+    <template v-else>
+      <p v-if="pushPerm === 'denied'" class="bad small">{{ t('push.denied') }}</p>
+      <div class="pushrow">
+        <button v-if="!pushOn" type="button" :disabled="pBusy || pushPerm === 'denied'" @click="pushAct(() => enablePush(locale))">🔔 {{ t('push.enable') }}</button>
+        <template v-else>
+          <span class="ok">✓ {{ t('push.on') }}</span>
+          <button type="button" class="back" :disabled="pBusy" @click="pushAct(testPush)">{{ t('push.test') }}</button>
+          <button type="button" class="back" :disabled="pBusy" @click="pushAct(disablePush)">{{ t('push.disable') }}</button>
+        </template>
+      </div>
+      <p v-if="pMsg" class="small" role="status">{{ pMsg }}</p>
+    </template>
     <p class="muted small">{{ t('prog.sync.' + syncState) }}</p>
   </div>
 </template>
@@ -160,5 +192,7 @@ tr:hover td { background: var(--chip); }
 .goal { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .goal input { width: 5em; font: inherit; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .small { font-size: .88rem; }
+.pushrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pushrow .back { margin: 0; }
 @media (max-width: 560px) { .pv { display: none; } }
 </style>
