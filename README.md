@@ -42,6 +42,7 @@ src/
     AppBar.vue                # barra do topo: conta (entrar/sair) e idioma
     Crumbs.vue                # breadcrumb (Início › 文法 · A2–B1 › 第8課 › …)
     CardGrid.vue              # grade de cartões usada no início e nas listas de lições/capítulos
+    NewsBanner.vue            # aviso de novidade no início (uma por vez, some ao fechar)
     ShadowPage.vue            # 影読 Shadowing: login, lista de sections e guia
     ShadowPlayer.vue          # player de uma section (velocidade, repetir, pausa, passos 1–5)
     ShadowGuide.vue           # "Como usar": o método do livro
@@ -89,7 +90,15 @@ e o idioma à direita (**文A PT**). Abaixo, o breadcrumb mostra onde você est�
 nível é um link. O início e as listas (lições, capítulos de kanji, sections do shadowing) usam os mesmos cartões
 (`CardGrid.vue`); a lista de lições tem o seletor **A1–A2 / A2–B1**, e a última lição aberta fica destacada.
 
+Idiomas: português (original e reserva), inglês, espanhol, chinês simplificado e tradicional (`src/i18n/index.js`).
+Cada idioma tem a interface (`locales/<idioma>.js`) e os dicionários do conteúdo das lições (`content/<idioma>/`),
+baixados só quando o idioma é escolhido. Os textos do shadowing não são traduzidos para o espanhol: a área é pessoal
+e usa o português.
+
 ## Início
+
+No topo do início fica o aviso de novidade (`NewsBanner.vue`): uma novidade por vez, com `id` e data de validade;
+fechado, não volta naquele aparelho. Trocar o `id` faz um aviso novo aparecer para todos.
 
 A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e tem cartões para cada área: Gramática
 (os livros, 活用 e 練習), Kanji e 影読 Shadowing (com 🔒 quando você não está logado). Os números (lições e capítulos

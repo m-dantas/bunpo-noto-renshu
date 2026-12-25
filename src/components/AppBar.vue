@@ -18,7 +18,7 @@ onMounted(() => { document.addEventListener('click', onDoc); window.addEventList
 onBeforeUnmount(() => { document.removeEventListener('click', onDoc); window.removeEventListener('keydown', onKey) })
 
 // idioma: a sigla no botão; só muda depois de baixado (se falhar, continua o atual)
-const SHORT = { pt: 'PT', en: 'EN', zh: '简', 'zh-Hant': '繁' }
+const SHORT = { pt: 'PT', en: 'EN', es: 'ES', zh: '简', 'zh-Hant': '繁' }
 const busy = ref(false)
 async function pick(code) {
   open.value = null

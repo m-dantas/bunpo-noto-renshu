@@ -609,6 +609,14 @@ export default {
       "formal": "formal"
     }
   },
+  "news": {
+    "tag": "New",
+    "title": "The app is now available in Spanish too",
+    "body": "The whole interface and the lesson content (explanations, translations, kanji meanings) have been translated. You can switch languages at any time with the language button at the top.",
+    "bodyIn": "The whole interface and the lesson content (explanations, translations, kanji meanings) have been translated. You can switch languages at any time with the language button at the top.",
+    "close": "Close",
+    "try": "Use it in español"
+  },
   "account": {
     "menu": "Account",
     "guest": "Guest",

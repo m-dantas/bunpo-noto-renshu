@@ -8,6 +8,7 @@ import { bookPath, kanjiPath, conjPath, shadowPath } from '../router'
 import { configured, user } from '../shadowing/store'
 import { goal, todayMin, goalMet } from '../shadowing/progress'
 import CardGrid from './CardGrid.vue'
+import NewsBanner from './NewsBanner.vue'
 
 const emit = defineEmits(['open'])
 const { t } = useI18n()
@@ -28,6 +29,7 @@ const { ready: READY, lessons: LESSONS } = bookOf('shokyu')
 
 <template>
   <section>
+    <NewsBanner />
     <article class="topic proposta">
       <p v-html="t('home.p1')"></p>
       <p v-html="t('home.p2')"></p>

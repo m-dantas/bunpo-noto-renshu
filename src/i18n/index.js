@@ -12,12 +12,14 @@ import pt from './locales/pt'
 export const LOCALES = [
   { code: 'pt', name: 'Português', html: 'pt-BR' },
   { code: 'en', name: 'English', html: 'en' },
+  { code: 'es', name: 'Español', html: 'es' },
   { code: 'zh', name: '简体中文', html: 'zh-CN' },
   { code: 'zh-Hant', name: '繁體中文', html: 'zh-Hant' },
 ]
 // cada idioma (menos o português) carrega as mensagens da interface e o dicionário do conteúdo
 const LOADERS = {
   en: () => Promise.all([import('./locales/en.js'), import('./content/en/index.js')]),
+  es: () => Promise.all([import('./locales/es.js'), import('./content/es/index.js')]),
   zh: () => Promise.all([import('./locales/zh.js'), import('./content/zh/index.js')]),
   // gerado do simplificado (OpenCC cn → twp); veja o cabeçalho de locales/zh-Hant.js
   'zh-Hant': () => Promise.all([import('./locales/zh-Hant.js'), import('./content/zh-Hant/index.js')]),

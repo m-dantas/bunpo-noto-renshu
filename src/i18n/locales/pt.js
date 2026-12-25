@@ -611,6 +611,14 @@ export default {
       "formal": "formal"
     }
   },
+  "news": {
+    "tag": "Novidade",
+    "title": "O app agora também está em espanhol",
+    "body": "Toda a interface e o conteúdo das lições (explicações, traduções, significados dos kanji) foram traduzidos. Dá para trocar o idioma quando quiser, no botão de idioma no topo.",
+    "bodyIn": "Toda a interface e o conteúdo das lições (explicações, traduções, significados dos kanji) foram traduzidos. Dá para trocar o idioma quando quiser, no botão de idioma no topo.",
+    "close": "Fechar",
+    "try": "Usar em español"
+  },
   "account": {
     "menu": "Conta",
     "guest": "Visitante",
