@@ -39,7 +39,7 @@ export default {
     "level": "語法教材",
     "bookSoon": "這本教材還沒有完成的課程。",
     "soon": "即將推出",
-    "review": "複習 · 第4–13課",
+    "review": "複習 · 第{lessons}課",
     "reviewSub": "週末計畫、計時器和測驗（葡萄牙語）"
   },
   "common": {

@@ -32,7 +32,7 @@ export default {
     level: '语法教材',
     bookSoon: '这本教材还没有完成的课程。',
     soon: '即将推出',
-    review: '复习 · 第4–13课',
+    review: '复习 · 第{lessons}课',
     reviewSub: '周末计划、计时器和测验（葡萄牙语）',
   },
   common: {

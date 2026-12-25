@@ -32,7 +32,7 @@ export default {
     level: 'Grammar book',
     bookSoon: 'This book has no lessons ready yet.',
     soon: 'coming soon',
-    review: 'Review · lessons 4–13',
+    review: 'Review · lessons {lessons}',
     reviewSub: 'Weekend plan, timer and quiz (in Portuguese)',
   },
   common: {

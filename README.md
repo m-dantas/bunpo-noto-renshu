@@ -131,4 +131,11 @@ Tudo dentro da pasta do livro (`src/books/<livro>/`). No 初中級, os arquivos 
 2. Registre o livro em `BOOKS` (`src/books/index.js`): `id`, nome curto do seletor, título e `load`.
 3. Crie `src/i18n/content/<idioma>/<id>/index.js` e importe-o em `src/i18n/content/<idioma>/index.js`.
 
+## Páginas de revisão
+
+Cada livro pode ter uma página de revisão própria: uma página estática em `public/revisao/<slug>/index.html`, fora do
+app Vue. Para ligar, preencha `review` no livro em `BOOKS` (`{ href: 'revisao/<slug>/', lessons: '4–13' }`): o link
+aparece no menu 文法 só quando esse livro está selecionado. Hoje só o A1–A2 tem revisão (lições 4–13).
+O endereço antigo `/revisao/` redireciona para a revisão do A1–A2.
+
 Furigana nos textos: escreva `漢字《かんじ》` e o componente converte em `<ruby>`.

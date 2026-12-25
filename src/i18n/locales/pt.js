@@ -33,7 +33,7 @@ export default {
     level: 'Livro de gramática',
     bookSoon: 'Este livro ainda não tem lições prontas.',
     soon: 'em breve',
-    review: 'Revisão · lições 4–13',
+    review: 'Revisão · lições {lessons}',
     reviewSub: 'Plano do fim de semana, timer e quiz',
   },
   common: {
