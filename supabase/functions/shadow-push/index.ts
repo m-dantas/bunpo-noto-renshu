@@ -137,8 +137,16 @@ async function deliver(row: Row, msg: object, vapid: { pub: string; priv: string
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const json = (o: object, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
+// qualquer erro volta como { error } (com CORS), para o app mostrar o motivo; o detalhe também vai para os Logs da função
 export async function handler(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  try { return await route(req) } catch (e) {
+    console.error(e)
+    return json({ error: String((e as Error)?.message || e) }, 500)
+  }
+}
+
+async function route(req: Request): Promise<Response> {
   const vapid = { pub: env('VAPID_PUBLIC_KEY'), priv: env('VAPID_PRIVATE_KEY'), subject: env('VAPID_SUBJECT') || 'mailto:admin@example.com' }
   if (!vapid.pub || !vapid.priv) return json({ error: 'VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY não configurados' }, 500)
 
@@ -164,8 +172,10 @@ export async function handler(req: Request): Promise<Response> {
 
   // teste pelo app: só os aparelhos do próprio usuário
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
-  const u = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: env('SUPABASE_SERVICE_ROLE_KEY'), Authorization: `Bearer ${token}` } })
-  if (!token || !u.ok) return json({ error: 'não autorizado' }, 401)
+  // confere o login com a chave que o próprio app mandou (publicável); serve para chaves antigas e novas do Supabase
+  const apikey = req.headers.get('apikey') || env('SUPABASE_ANON_KEY') || env('SUPABASE_SERVICE_ROLE_KEY')
+  const u = token ? await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey, Authorization: `Bearer ${token}` } }) : null
+  if (!u?.ok) return json({ error: `não autorizado (login: ${u ? u.status + ' ' + (await u.text()).slice(0, 200) : 'sem token'})` }, 401)
   const uid = (await u.json()).id
   const rows: Row[] = await db(`shadow_push?select=endpoint,p256dh,auth,user_id,tz,lang,last_sent&user_id=eq.${uid}`)
   const en = rows[0]?.lang === 'en'

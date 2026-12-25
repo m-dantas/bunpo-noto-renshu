@@ -51,6 +51,14 @@ export async function disablePush() {
 // aviso de teste: a função manda só para os aparelhos desta conta
 export async function testPush() {
   const { data, error } = await (await sb()).functions.invoke('shadow-push', { body: { test: true } })
-  if (error) throw error
+  if (error) {
+    // a função responde { error } com o motivo; sem isso o supabase-js só diz "non-2xx status code"
+    let why = ''
+    try { const r = error.context; why = r ? `${r.status} ${(await r.clone().json()).error || ''}` : '' } catch (e) { try { why = `${error.context.status} ${await error.context.text()}` } catch (e2) {} }
+    throw new Error(why ? `shadow-push ${why}` : error.message)
+  }
+  // a função respondeu, mas o serviço de push (Google, no Chrome) pode ter recusado: 201 = aceito
+  const bad = (data?.status || []).filter(st => st < 200 || st >= 300)
+  if (bad.length) throw new Error(`serviço de push respondeu ${bad.join(', ')}`)
   return data
 }
