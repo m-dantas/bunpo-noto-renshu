@@ -1,2 +1,7 @@
 node_modules
 dist
+
+# chaves (Supabase etc.): nunca no git
+.env
+.env.*
+!.env.example
