@@ -20,9 +20,7 @@ O app compara o que você falou com o texto da fala e dá uma nota (0–100%).
 ### 3. Ajustes da meta e da trilha
 - Dias de treino da semana (folga não quebra a sequência).
 - Passadas por passo da trilha ajustáveis (hoje 1 · 2 · 2 · 3 · 2).
-- Lembretes: escolher os horários (hoje fixos em 8h e 20h) e os dias da semana.
 
 ## Pendências de configuração (não são código)
 - Render: variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_VAPID_PUBLIC_KEY` e novo deploy.
 - Supabase: rodar `scripts/shadowing/progress.sql` (progresso sincronizado entre aparelhos).
-- Lembretes: gerar as chaves, rodar `push-setup.sql` e criar a Edge Function `shadow-push` (passos no README, seção Shadowing).
