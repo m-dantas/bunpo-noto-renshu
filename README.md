@@ -1,7 +1,7 @@
 # わたしの文法ノート · treino de gramática (Vue 3 + Vite)
 
 Treino interativo baseado nos cadernos *Watashi no Bunpō Nōto* da série *Dekiru Nihongo*.
-Livros de gramática: **A1–A2** (できる日本語 初級, lições 1 a 15 prontas) e **A2–B1** (できる日本語 初中級, estrutura pronta, sem lições ainda).
+Livros de gramática: **A1–A2** (できる日本語 初級, lições 1 a 15 prontas) e **A2–B1** (できる日本語 初中級, lições 1 a 3 prontas; as outras entram aos poucos).
 
 ## Como rodar
 
@@ -82,7 +82,8 @@ A tela inicial (`src/components/HomePage.vue`) apresenta a proposta do app e exp
 O menu lateral tem um seletor de livros (**文法** e **漢字**):
 
 - **わたしの文法ノート** (gramática): dois livros, escolhidos no seletor **A1–A2 / A2–B1** acima da lista de lições.
-  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com 3 partes, lacunas e criação de frases; o A2–B1 (初中級) ainda não tem lições.
+  O livro escolhido fica salvo no aparelho (vale também para o treino misto). O A1–A2 (初級) tem as lições 1 a 15 prontas, com 3 partes, lacunas e criação de frases; o A2–B1 (初中級) tem as lições 1 a 3 (os 15 títulos já aparecem no menu, as que faltam ficam desativadas).
+  No 初中級, as partes de cada lição agrupam os 学習項目 do sumário do livro; explicações e exemplos são escritos para este app.
 - **漢字 hop! step! jump! 初級I** (kanji): capítulos 0 a 9 do sumário do livro, todos prontos (116 kanji), cada um com
   3 seções (`ch0` a `ch9` em `src/data/kanji.js`). As seções dos capítulos 1 a 9 são um agrupamento próprio do app.
 
@@ -116,7 +117,7 @@ Nenhum componente conhece números de lição: o que muda de lição para liçã
 
 ## Adicionar uma nova lição
 
-Tudo dentro da pasta do livro (`src/books/<livro>/`). No 初中級, os arquivos de conteúdo ainda não existem: crie-os no mesmo formato do 初級 e ligue-os em `index.js`.
+Tudo dentro da pasta do livro (`src/books/<livro>/`), no mesmo formato nos dois livros.
 
 1. `lessons.js`: o título da lição em `LESSONS` e o número em `READY`.
 2. `grammar.js`: a lição com 3 partes.
@@ -124,10 +125,13 @@ Tudo dentro da pasta do livro (`src/books/<livro>/`). No 初中級, os arquivos 
 4. Traduções: os textos em português do conteúdo, em `src/i18n/content/<idioma>/<livro>/`.
 5. Se a lição precisar de um treino de conjugação próprio, crie o gerador em `src/utils/questions.js` (registre em `GENS`),
    as opções dele em `GEN_UI` (`src/utils/drillSetup.js`) e aponte a lição para ele em `GEN`, no `drillConfig.js` do livro.
+   Uma forma nova que só precisa de "verbo → forma" entra mais fácil: uma linha em `FV` e um tipo em `KIND_FORMS` (`src/utils/questions.js`),
+   com a descrição em `gen.fv.<forma>` nos idiomas. O 初中級 já tem as formas potencial, volitiva, ば, passiva, causativa,
+   causativa-passiva e imperativa (`src/utils/conjugation.js`) e os tipos das 15 lições.
 
 ## Adicionar um livro
 
-1. Crie `src/books/<id>/lessons.js` e `src/books/<id>/index.js` (veja `shochukyu/`, que começa vazio).
+1. Crie `src/books/<id>/lessons.js` e `src/books/<id>/index.js` (veja `shochukyu/`).
 2. Registre o livro em `BOOKS` (`src/books/index.js`): `id`, nome curto do seletor, título e `load`.
 3. Crie `src/i18n/content/<idioma>/<id>/index.js` e importe-o em `src/i18n/content/<idioma>/index.js`.
 

@@ -1,0 +1,21 @@
+// src/books/shochukyu/cues.js → 繁體中文 (chave = texto original em português)
+export default {
+  "Meu nome é Maria.": "我叫瑪麗亞。",
+  "Estou com febre, então vou faltar.": "因為發燒，所以請假。",
+  "Eu sei dirigir.": "我會開車。",
+  "Se é para viajar, Hokkaido é uma boa.": "要說旅行的話，北海道不錯哦。",
+  "Eu gosto de cantar.": "我喜歡唱歌。",
+  "Aprendi a nadar.": "我學會游泳了。",
+  "Posso experimentar estes sapatos?": "這雙鞋可以試穿嗎？",
+  "Poderia colocar numa sacola?": "能幫我裝進袋子嗎？",
+  "Estes sapatos são difíceis de andar.": "這雙鞋不好走。",
+  "Ontem comi demais.": "昨天吃多了。",
+  "O nome está escrito no papel.": "紙上寫著名字。",
+  "O que significa esta palavra?": "這個詞是什麼意思？",
+  "Estou pensando em me casar no ano que vem.": "我打算明年結婚。",
+  "Pretendo voltar ao meu país nas férias de verão.": "暑假我打算回國。",
+  "Você sabe quando começa?": "你知道什麼時候開始嗎？",
+  "Corro todas as manhãs pela saúde.": "為了健康，我每天早上跑步。",
+  "Quando a chuva parar, vamos sair.": "雨停了我們就出門吧。",
+  "Por que você veio ao Japão?": "你為什麼來日本？",
+}

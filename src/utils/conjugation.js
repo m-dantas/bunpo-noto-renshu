@@ -26,3 +26,22 @@ export function nai(w,g){
   return w.slice(0,-1)+ARow[w.slice(-1)]+"ない";
 }
 export function ta(w,g){ return te(w,g).replace(/て$/,"た").replace(/で$/,"だ"); }
+
+// ---------- 初中級 (A2–B1): potencial, volitiva, ば, passiva, causativa, imperativo ----------
+// Cada função recebe o verbo em kanji ou em kana (来る / くる) e o grupo (u | ru | irr).
+export const ERow={う:"え",く:"け",ぐ:"げ",す:"せ",つ:"て",ぬ:"ね",ぶ:"べ",む:"め",る:"れ"};
+export const ORow={う:"お",く:"こ",ぐ:"ご",す:"そ",つ:"と",ぬ:"の",ぶ:"ぼ",む:"も",る:"ろ"};
+// irr: [sufixo de する, forma de 来る em kanji, forma de くる em kana]; ru: sufixo no lugar de る; u: fileira + sufixo
+const conj=(irr,ru,row,suf)=>(w,g)=>{
+  if(g==="irr"){ if(w.endsWith("する")) return w.slice(0,-2)+irr[0]; return w==="来る"?irr[1]:irr[2]; }
+  if(g==="ru") return w.slice(0,-1)+ru;
+  return w.slice(0,-1)+row[w.slice(-1)]+suf;
+};
+export const pot=conj(["できる","来られる","こられる"],"られる",ERow,"る");
+export const vol=conj(["しよう","来よう","こよう"],"よう",ORow,"う");
+export const ba=conj(["すれば","来れば","くれば"],"れば",ERow,"ば");
+export const pass=conj(["される","来られる","こられる"],"られる",ARow,"れる");
+export const caus=conj(["させる","来させる","こさせる"],"させる",ARow,"せる");
+export const cpass=conj(["させられる","来させられる","こさせられる"],"させられる",ARow,"せられる");
+export const imp=conj(["しろ","来い","こい"],"ろ",ERow,"");
+export const stem=(w,g)=>masu(w,g).slice(0,-2);

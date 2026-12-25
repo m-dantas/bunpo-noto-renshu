@@ -1,0 +1,21 @@
+// src/books/shochukyu/cues.js → English (chave = texto original em português)
+export default {
+  "Meu nome é Maria.": "My name is Maria.",
+  "Estou com febre, então vou faltar.": "I have a fever, so I’ll take the day off.",
+  "Eu sei dirigir.": "I can drive.",
+  "Se é para viajar, Hokkaido é uma boa.": "If you’re traveling, Hokkaido is nice.",
+  "Eu gosto de cantar.": "I like singing.",
+  "Aprendi a nadar.": "I’ve learned to swim.",
+  "Posso experimentar estes sapatos?": "May I try on these shoes?",
+  "Poderia colocar numa sacola?": "Could you put it in a bag?",
+  "Estes sapatos são difíceis de andar.": "These shoes are hard to walk in.",
+  "Ontem comi demais.": "I ate too much yesterday.",
+  "O nome está escrito no papel.": "The name is written on the paper.",
+  "O que significa esta palavra?": "What does this word mean?",
+  "Estou pensando em me casar no ano que vem.": "I’m thinking of getting married next year.",
+  "Pretendo voltar ao meu país nas férias de verão.": "I intend to go back to my country during summer vacation.",
+  "Você sabe quando começa?": "Do you know when it starts?",
+  "Corro todas as manhãs pela saúde.": "I run every morning for my health.",
+  "Quando a chuva parar, vamos sair.": "Let’s go out once the rain stops.",
+  "Por que você veio ao Japão?": "Why did you come to Japan?",
+}
