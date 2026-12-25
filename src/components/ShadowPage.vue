@@ -26,12 +26,9 @@ async function submit() {
 }
 const retry = () => loadIndex().catch(() => {})
 
-// como usar (método do livro): aberto na primeira visita, depois fica recolhido
+// como usar (método do livro): sempre começa recolhido
 const guide = ref(null)
 watch(index, v => { if (v?.guide && !guide.value) loadGuide().then(g => { guide.value = g }).catch(() => {}) }, { immediate: true })
-const GSEEN = 'shadow.guideSeen'
-const guideOpen = ref((() => { try { return !localStorage.getItem(GSEEN) } catch (e) { return true } })())
-const onGuide = e => { guideOpen.value = e.target.open; try { localStorage.setItem(GSEEN, '1') } catch (err) { /* sem storage */ } }
 // sections de uma unit no padrão de cartões do app
 // (com o progresso: a trilha dos 5 passos ●●◐○○ e ✓ quando dominada)
 const cards = u => u.sections.map(s => {
@@ -73,7 +70,7 @@ const found = computed(() => {
 
       <template v-else>
         <p v-if="unit != null" class="bad">{{ t('shadow.notFound') }}</p>
-        <details v-if="guide" class="howto" :open="guideOpen" @toggle="onGuide">
+        <details v-if="guide" class="howto">
           <summary>{{ guide.title }}</summary>
           <ShadowGuide :guide="guide" />
         </details>
@@ -103,7 +100,9 @@ const found = computed(() => {
 .login .fld { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0 0 12px; }
 .login input { font: inherit; font-size: 1.1rem; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); }
 .login input:focus { border-color: var(--accent); outline: none; }
-.daybox { padding: 12px 16px; }
-.daybox .dl { margin: 0 0 6px; }
+.howto { margin: 0 0 14px; }
+.daybox { padding: 14px 18px; margin-bottom: 20px; }
+.daybox .dl { margin: 0 0 8px; line-height: 1.6; }
+.daybox .back { margin-top: 2px; }
 .daybox .ok { color: var(--ok); }
 </style>
