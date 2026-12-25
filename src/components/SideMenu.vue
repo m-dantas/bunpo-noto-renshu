@@ -8,6 +8,8 @@ defineEmits(['select', 'book', 'gbook', 'close'])
 const { t, locale } = useI18n()
 // revisão do livro selecionado (cada livro tem a sua, ou nenhuma)
 const review = computed(() => (props.books.find(b => b.id === props.gbook) || {}).review)
+// link absoluto (a partir da raiz do app): um link relativo somaria ao caminho atual a cada clique
+const reviewHref = computed(() => import.meta.env.BASE_URL + review.value.href)
 
 // o dropdown mostra a escolha na hora; o idioma só muda depois de baixado.
 // Se falhar (ex.: offline), volta para o idioma atual.
@@ -47,7 +49,7 @@ async function change() {
       <button v-for="b in books" :key="b.id" type="button" :class="{ on: gbook === b.id }" :aria-pressed="gbook === b.id" @click="$emit('gbook', b.id)">{{ b.name }}</button>
     </div>
     <!-- revisão do livro: página estática à parte (public/revisao/<livro>), fora do app -->
-    <a v-if="book === 'bunpo' && review" class="brand revlink" :href="review.href">{{ t('menu.review', { lessons: review.lessons }) }}<small>{{ t('menu.reviewSub') }}</small></a>
+    <a v-if="book === 'bunpo' && review" class="brand revlink" :href="reviewHref">{{ t('menu.review', { lessons: review.lessons }) }}<small>{{ t('menu.reviewSub') }}</small></a>
     <p v-if="book === 'bunpo' && !items.length" class="lead" style="margin: 0 8px">{{ t('menu.bookSoon') }}</p>
     <ul id="lessons">
       <li v-for="it in items" :key="it.key">

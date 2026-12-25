@@ -134,7 +134,7 @@ Tudo dentro da pasta do livro (`src/books/<livro>/`). No 初中級, os arquivos 
 ## Páginas de revisão
 
 Cada livro pode ter uma página de revisão própria: uma página estática em `public/revisao/<slug>/index.html`, fora do
-app Vue. Para ligar, preencha `review` no livro em `BOOKS` (`{ href: 'revisao/<slug>/', lessons: '4–13' }`): o link
+app Vue. Para ligar, preencha `review` no livro em `BOOKS` (`{ href: 'revisao/<slug>/index.html', lessons: '4–13' }`, com o `index.html` explícito: no `npm run dev` o endereço da pasta abre o app, não a página): o link
 aparece no menu 文法 só quando esse livro está selecionado. Hoje só o A1–A2 tem revisão (lições 4–13).
 O endereço antigo `/revisao/` redireciona para a revisão do A1–A2.
 
