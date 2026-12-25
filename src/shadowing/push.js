@@ -55,7 +55,7 @@ export async function testPush() {
     // a função responde { error } com o motivo; sem isso o supabase-js só diz "non-2xx status code"
     let why = ''
     try { const r = error.context; why = r ? `${r.status} ${(await r.clone().json()).error || ''}` : '' } catch (e) { try { why = `${error.context.status} ${await error.context.text()}` } catch (e2) {} }
-    throw new Error(why ? `shadow-push ${why}` : error.message)
+    throw Object.assign(new Error(why ? `shadow-push ${why}` : error.message), { code: error.context?.status === 401 ? 'auth' : undefined })
   }
   // a função respondeu, mas o serviço de push (Google, no Chrome) pode ter recusado: 201 = aceito
   const bad = (data?.status || []).filter(st => st < 200 || st >= 300)

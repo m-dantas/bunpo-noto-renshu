@@ -563,7 +563,8 @@ export default {
     "noDevice": "No device is subscribed for this account.",
     "denied": "Notifications are blocked for this site. Allow them in the browser settings (lock icon in the address bar → Notifications).",
     "noSw": "Reminders only work in the published app (there's no service worker in development mode).",
-    "fail": "It didn't work: {msg}"
+    "fail": "It didn't work: {msg}",
+    "relogin": "Your session has expired: sign out and sign in again (account button at the top)."
   },
   "shadow": {
     "step": "Step",

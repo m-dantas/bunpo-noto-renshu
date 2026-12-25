@@ -563,7 +563,8 @@ export default {
     "noDevice": "此账户没有已订阅的设备。",
     "denied": "本网站的通知已被阻止。请在浏览器设置中允许（地址栏的锁形图标 → 通知）。",
     "noSw": "提醒只在发布后的应用中可用（开发模式下没有 service worker）。",
-    "fail": "失败：{msg}"
+    "fail": "失败：{msg}",
+    "relogin": "登录已过期：请退出后重新登录（顶部的账户按钮）。"
   },
   "shadow": {
     "step": "步骤",

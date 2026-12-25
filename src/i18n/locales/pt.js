@@ -565,7 +565,8 @@ export default {
     "noDevice": "Nenhum aparelho inscrito para esta conta.",
     "denied": "As notificações estão bloqueadas para este site. Libere nas configurações do navegador (cadeado na barra de endereço → Notificações).",
     "noSw": "Os lembretes só funcionam no app publicado (no modo de desenvolvimento não há service worker).",
-    "fail": "Não deu certo: {msg}"
+    "fail": "Não deu certo: {msg}",
+    "relogin": "Sua sessão expirou: saia e entre de novo (botão da conta, no topo)."
   },
   "shadow": {
     "step": "Passo",

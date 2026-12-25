@@ -44,8 +44,13 @@ let starting = null
 export function start() {
   if (!configured) { started.value = true; return Promise.resolve() }
   return (starting ||= (async () => {
-    const { data } = await (await sb()).auth.getSession()
-    user.value = data.session?.user || null
+    const c = await sb()
+    const { data, error } = await c.auth.getSession()
+    // sessão salva que não renova mais (refresh token inválido, 400): sai de vez e mostra o login,
+    // em vez de parecer logado e falhar depois (progresso, lembretes). Sem internet (erro "retryable") a sessão fica.
+    const dead = error && error.name !== 'AuthRetryableFetchError'
+    if (dead) await c.auth.signOut({ scope: 'local' }).catch(() => {})
+    user.value = dead ? null : data.session?.user || peekUser()
     started.value = true
     if (user.value) await loadIndex()
     onStart.forEach(f => f())

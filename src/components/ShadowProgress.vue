@@ -63,7 +63,7 @@ async function pushAct(fn) {
     const r = await fn()
     if (fn === testPush) pMsg.value = r?.devices ? t('push.testSent') : t('push.noDevice')
   } catch (e) {
-    pMsg.value = e?.code === 'denied' ? t('push.denied') : e?.code === 'nosw' ? t('push.noSw') : t('push.fail', { msg: e?.message || e })
+    pMsg.value = e?.code === 'denied' ? t('push.denied') : e?.code === 'nosw' ? t('push.noSw') : e?.code === 'auth' ? t('push.relogin') : t('push.fail', { msg: e?.message || e })
   } finally { pBusy.value = false }
 }
 const ago = d => {
