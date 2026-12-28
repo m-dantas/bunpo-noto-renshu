@@ -232,18 +232,12 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
       <audio ref="audio" :src="src" preload="auto" @error="onAudioError" @pause="playing = !!timer" @play="playing = true"></audio>
       <p v-if="audioFail" class="bad">{{ t('shadow.audioFail') }}</p>
 
-      <!-- controles: ficam presos no topo ao rolar -->
+      <!-- passos e opções (no topo, rolam com a página); tocar e velocidade ficam no rodapé (.dock) -->
       <div class="ctrl">
         <div v-if="guide" class="row0" role="group" :aria-label="t('shadow.step')">
           <span class="muted">{{ t('shadow.step') }}</span>
           <button v-for="s in guide.steps" :key="s.n" type="button" :class="{ on: prefs.step === s.n, done: stepDone(tl, s.n) }" :aria-pressed="prefs.step === s.n"
             :title="s.title + ' · ' + t('trail.req', { c: tl.c[s.n - 1], r: REQ[s.n - 1] })" @click="setStep(s.n)">{{ s.n }}<small>{{ stepDone(tl, s.n) ? '✓' : tl.c[s.n - 1] + '/' + REQ[s.n - 1] }}</small></button>
-        </div>
-        <div class="row1">
-          <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}</button>
-          <label class="sp">{{ t('shadow.speed') }}
-            <select v-model.number="prefs.rate"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
-          </label>
         </div>
         <div class="row2">
           <label><input v-model="prefs.loop" type="checkbox"> {{ t('shadow.loop') }}</label>
@@ -264,9 +258,10 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 
       <article v-for="(it, i) in sec.items" :key="i" class="topic dlg" :class="{ hard: tl.hard.includes(it.n) }">
         <div class="dh">
-          <button type="button" class="num" :title="t('shadow.playItem', { n: it.n })" :aria-label="t('shadow.playItem', { n: it.n })" @click="playQueue(ks(i))">▶ {{ it.n }}</button>
           <span v-if="it.style" class="tag" :title="t('shadow.style.' + STYLE[it.style])">{{ it.style }} · {{ t('shadow.style.' + STYLE[it.style]) }}</span>
           <span v-if="tl.hard.includes(it.n)" class="tag hardtag">⚠ {{ t('trail.hard') }}</span>
+          <!-- à direita: alcance do polegar direito -->
+          <button type="button" class="num" :title="t('shadow.playItem', { n: it.n })" :aria-label="t('shadow.playItem', { n: it.n })" @click="playQueue(ks(i))">▶ {{ it.n }}</button>
         </div>
         <p v-if="it.scene" class="scene"><span lang="ja" class="jp" v-html="'（' + jpHtml(it.scene.jp) + '）'"></span> <span v-if="prefs.tr">{{ tr(it.scene) }}</span></p>
         <div v-for="(ln, j) in it.lines" :key="j" class="ln" :class="{ on: cur === startOf[i] + j }" :data-k="startOf[i] + j" @click="clickLine($event, startOf[i] + j)">
@@ -327,26 +322,35 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
         <button v-if="prev" class="back" @click="emit('select', ...prev)">← {{ prev[0] === unit ? '' : 'Unit ' + prev[0] + ' · ' }}section {{ prev[1] }}</button><span v-else></span>
         <button v-if="next" class="back" @click="emit('select', ...next)">{{ next[0] === unit ? '' : 'Unit ' + next[0] + ' · ' }}section {{ next[1] }} →</button>
       </div>
+
+      <!-- rodapé preso na tela: velocidade à esquerda, tocar à direita (polegar direito) -->
+      <div class="dock">
+        <label class="sp">{{ t('shadow.speed') }}
+          <select v-model.number="prefs.rate"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
+        </label>
+        <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}</button>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.ctrl { position: sticky; top: calc(var(--bar-h) + 6px); z-index: 5; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: 0 2px 10px rgba(30, 45, 60, .07); }
+.ctrl { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: 0 2px 10px rgba(30, 45, 60, .07); }
 .row0 { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: .9rem; }
 .row0 button { min-width: 2.2rem; padding: 3px 10px; background: var(--sheet); color: var(--ink); border-color: var(--line); font-weight: 400; }
 .row0 button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .stepnote { background: var(--sheet); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 12px 0; font-size: .95rem; line-height: 1.6; }
 .stepnote .app { color: var(--accent); }
-.row1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.row1 .big { min-width: 9.5rem; }
+.dock { position: sticky; bottom: 10px; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;
+  background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
+.dock .big { min-width: 9.5rem; min-height: 3rem; font-size: 1.05rem; }
 .sp { margin: 0; }
-.row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-top: 6px; font-size: .92rem; }
+.row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: .92rem; }
 .row2 label { margin: 2px 12px 2px 0; gap: 6px; }
 .sep { color: var(--line); margin-right: 12px; }
 .dlg { padding: 10px 16px; }
 .dh { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
-.num { padding: 2px 12px; font-size: .95rem; }
+.num { margin-left: auto; min-width: 3.2rem; min-height: 2.3rem; padding: 2px 14px; font-size: .95rem; }
 .tag { font-size: .8rem; padding: 1px 10px; }
 .scene { margin: 4px 0 0 !important; color: var(--ok); }
 .ln { display: grid; grid-template-columns: 1.4em 1fr; gap: 0 8px; padding: 6px 8px; margin: 2px -8px; border-radius: 10px; cursor: pointer; border: 1.5px solid transparent; }
@@ -371,7 +375,7 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 .hardbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .dlg.hard { border-left: 4px solid var(--bad); }
 .hardtag { color: var(--bad); border-color: var(--bad); }
-.panel { position: sticky; bottom: 10px; z-index: 6; background: var(--sheet); border: 2px solid var(--accent); border-radius: 14px; padding: 10px 14px; margin: 14px 0; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
+.panel { position: sticky; bottom: 82px; z-index: 6; background: var(--sheet); border: 2px solid var(--accent); border-radius: 14px; padding: 10px 14px; margin: 14px 0; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
 .panel p { margin: 4px 0; }
 .rates, .chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0; }
 .chip { min-width: 2.4rem; padding: 3px 10px; background: var(--sheet); color: var(--ink); border-color: var(--line); font-weight: 400; }
