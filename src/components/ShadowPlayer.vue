@@ -336,8 +336,8 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 
       <!-- rodapé preso na tela: velocidade à esquerda, tocar à direita (polegar direito) -->
       <div class="dock">
-        <label class="sp">{{ t('shadow.speed') }}
-          <select v-model.number="prefs.rate"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
+        <label class="sp"><span class="lbl">{{ t('shadow.speed') }}</span>
+          <select v-model.number="prefs.rate" :aria-label="t('shadow.speed')"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
         </label>
         <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}<small v-if="resumeItem > 1" class="from">{{ t('shadow.fromItem', { n: resumeItem }) }}</small></button>
       </div>
@@ -352,9 +352,13 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 .row0 button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .stepnote { background: var(--sheet); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 12px 0; font-size: .95rem; line-height: 1.6; }
 .stepnote .app { color: var(--accent); }
-.dock { position: sticky; bottom: 10px; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;
-  background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
-.dock .big { min-width: 9.5rem; min-height: 3rem; font-size: 1.05rem; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.dock { position: sticky; bottom: 10px; z-index: 7; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 16px;
+  background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
+.dock .sp { margin: 0 0 0 6px; gap: 6px; white-space: nowrap; }
+/* o tocar preenche o espaço que sobra e nunca passa da borda */
+.dock .big { width: 100%; min-width: 0; margin: 0; min-height: 3rem; padding: 6px 12px; font-size: 1.05rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; overflow: hidden; }
+.dock .big, .dock .from { white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 360px) { .dock .sp .lbl { display: none; } } /* tela muito estreita: só o seletor */
 .dock .from { font-size: .75rem; font-weight: 400; opacity: .9; }
 .sp { margin: 0; }
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: .92rem; }
