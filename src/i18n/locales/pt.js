@@ -570,6 +570,7 @@ export default {
     "relogin": "Sua sessão expirou: saia e entre de novo (botão da conta, no topo)."
   },
   "shadow": {
+    "fromItem": "a partir do diálogo {n}",
     "step": "Passo",
     "name": "Shadowing",
     "menuTitle": "Shadowing",

@@ -73,6 +73,8 @@ const TAIL = 0.15 // segundos depois do fim marcado (o corte não engole o fim d
 const cur = ref(-1)        // fala tocando (ou a próxima, na pausa entre elas)
 const playing = ref(false) // tocando ou na pausa para repetir
 let queue = [], qi = 0, timer = null, raf = 0
+let qKind = 'all'          // 'all' (section), 'hard' (só os difíceis) ou 'one' (um diálogo ou uma fala)
+const resumeK = ref(0)     // onde o botão principal continua (fala k)
 
 function stop() {
   clearTimeout(timer); timer = null
@@ -80,10 +82,10 @@ function stop() {
   audio.value?.pause()
   playing.value = false
 }
-function playQueue(list) {
+function playQueue(list, kind = 'one', from = 0) {
   stop()
-  queue = list; qi = 0
-  seekPlay(queue[0])
+  queue = list; qi = from; qKind = kind
+  seekPlay(queue[qi])
 }
 function seekPlay(k) {
   const a = audio.value
@@ -105,7 +107,11 @@ function endOfLine() {
   const a = audio.value, ln = flat.value[queue[qi]], last = qi === queue.length - 1
   addPractice(props.unit, props.section, { pass: 1 / flat.value.length, step: prefs.value.step }) // fala ouvida
   heardLine(queue[qi])
-  if (last && !prefs.value.loop) { stop(); return }
+  if (last && !prefs.value.loop) {
+    // fila terminou: o botão principal segue da fala seguinte (fim da section → começo)
+    resumeK.value = queue[qi] + 1 < flat.value.length ? queue[qi] + 1 : 0
+    stop(); queue = []; return
+  }
   qi = last ? 0 : qi + 1
   const next = queue[qi]
   // pausa para repetir: o mesmo tempo da fala (na velocidade atual) + um respiro
@@ -122,10 +128,15 @@ function endOfLine() {
 }
 
 const allKs = () => flat.value.map((_, k) => k)
+// botão principal: pausa; ou toca a section a partir de onde você está (a fala pausada, ou a seguinte
+// ao que acabou de ouvir pelo ▶ de um diálogo). "Só os difíceis" pausado no meio continua nesse modo.
 function toggle() {
-  if (playing.value) stop()
-  else playQueue(queue.length ? queue.slice(qi).concat(queue.slice(0, qi)) : allKs())
+  if (playing.value) { stop(); if (queue.length) resumeK.value = queue[qi]; return }
+  if (queue.length && qKind === 'hard') return playQueue(queue, 'hard', qi)
+  playQueue(allKs(), 'all', Math.min(resumeK.value, flat.value.length - 1))
 }
+// diálogo de onde o botão principal vai continuar (para mostrar no botão)
+const resumeItem = computed(() => (playing.value || !flat.value.length || (queue.length && qKind === 'hard') ? 0 : sec.value.items[flat.value[Math.min(resumeK.value, flat.value.length - 1)].item].n))
 function clickLine(e, k) {
   const btn = e.target.closest('.nref') // número de nota: abre/fecha a nota em vez de tocar
   if (btn) { openNote.value = openNote.value?.k === k && openNote.value.n === btn.dataset.n ? null : { k, n: btn.dataset.n }; return }
@@ -195,7 +206,7 @@ function playHard() {
   if (!list.length) return
   prefs.value.loop = true
   msg.value = null
-  playQueue(list)
+  playQueue(list, 'hard')
 }
 const isMastered = computed(() => !!mastered.value[secKey(props.unit, props.section)])
 const nf = (x, d = 1) => x.toLocaleString(locale.value, { maximumFractionDigits: d })
@@ -328,7 +339,7 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
         <label class="sp">{{ t('shadow.speed') }}
           <select v-model.number="prefs.rate"><option v-for="r in RATES" :key="r" :value="r">{{ r }}×</option></select>
         </label>
-        <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}</button>
+        <button type="button" class="big" @click="toggle">{{ playing ? '⏸ ' + t('shadow.pause') : '▶ ' + t('shadow.play') }}<small v-if="resumeItem > 1" class="from">{{ t('shadow.fromItem', { n: resumeItem }) }}</small></button>
       </div>
     </template>
   </div>
@@ -343,7 +354,8 @@ const STYLE = { C: 'casual', D: 'diff', F: 'formal' }
 .stepnote .app { color: var(--accent); }
 .dock { position: sticky; bottom: 10px; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;
   background: var(--sheet); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 14px; box-shadow: 0 4px 18px rgba(30, 45, 60, .18); }
-.dock .big { min-width: 9.5rem; min-height: 3rem; font-size: 1.05rem; }
+.dock .big { min-width: 9.5rem; min-height: 3rem; font-size: 1.05rem; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.dock .from { font-size: .75rem; font-weight: 400; opacity: .9; }
 .sp { margin: 0; }
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: .92rem; }
 .row2 label { margin: 2px 12px 2px 0; gap: 6px; }

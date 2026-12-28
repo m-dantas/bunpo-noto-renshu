@@ -568,6 +568,7 @@ export default {
     "relogin": "登录已过期：请退出后重新登录（顶部的账户按钮）。"
   },
   "shadow": {
+    "fromItem": "从对话 {n} 开始",
     "step": "步骤",
     "name": "影子跟读",
     "menuTitle": "影子跟读",

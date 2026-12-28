@@ -568,6 +568,7 @@ export default {
     "relogin": "Your session has expired: sign out and sign in again (account button at the top)."
   },
   "shadow": {
+    "fromItem": "from dialogue {n}",
     "step": "Step",
     "name": "Shadowing",
     "menuTitle": "Shadowing",
